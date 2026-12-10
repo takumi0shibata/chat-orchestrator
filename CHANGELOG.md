@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Show an actionable message when the model provider cannot be reached (offline, wrong proxy, firewall or VPN) instead of the bare "Connection error.".
 - Refuse to save read-only project files from the text editor and explain how to edit them, instead of silently replacing the file.
 - Stop counting empty attachment folders of deleted chats in Settings → Storage, so Delete unused attachments no longer offers to delete 0 B.
 - Keep double extensions such as `.tar.gz` when shortening long attachment names, so downloads keep their archive type.

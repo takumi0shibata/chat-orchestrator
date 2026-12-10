@@ -10,7 +10,7 @@ import stat
 from datetime import datetime, timedelta, timezone
 from time import monotonic
 
-from openai import AuthenticationError
+from openai import APIConnectionError, AuthenticationError
 
 from app.attachments import direct_input, file_snapshot
 from app.checkpoints import CheckpointCancelled, Checkpoints, IncompleteCheckpoint
@@ -930,6 +930,11 @@ class RunManager:
                     "OpenAI rejected the API key. Check OPENAI_API_KEY in .env and restart the backend, then retry."
                     if request.provider == "openai" else
                     "The provider rejected the credentials. Check this connection's API key and endpoint, then retry."
+                )
+            elif isinstance(error, APIConnectionError):
+                message = (
+                    "Could not reach the model provider. Check your internet connection and any proxy "
+                    "settings (HTTPS_PROXY in .env), then send the message again."
                 )
             else:
                 message = self.redact(str(error))[:4000]
