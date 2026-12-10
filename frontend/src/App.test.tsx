@@ -894,6 +894,35 @@ it("groups chats by project and creates from the recent or chosen project", asyn
   expect(localStorage.getItem("workspace-last-project")).toBe("alpha");
 });
 
+it("starts New chat from the start screen in the project the user opened in the sidebar", async () => {
+  localStorage.setItem("workspace-last-project", "beta");
+  const posts: string[] = [];
+  const created: object[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
+    const url = String(input);
+    if (url === "/api/config") return new Response(JSON.stringify({
+      providers: [],
+      workspaces: [{ id: "alpha", label: "Alpha", path: "/alpha" }, { id: "beta", label: "Beta", path: "/beta" }],
+      skills: [], resources: [], mcp_servers: [],
+    }));
+    if (url === "/api/conversations" && options?.method === "POST") {
+      const workspace_id = JSON.parse(String(options.body)).workspace_id as string;
+      posts.push(workspace_id);
+      created.push({ id: "new", title: "New chat", workspace_id, updated_at: run.updated_at });
+      return new Response(JSON.stringify(created[0]));
+    }
+    if (url === "/api/conversations") return new Response(JSON.stringify(created));
+    if (url === "/api/conversations/new") return new Response(JSON.stringify({ ...created[0], runs: [] }));
+    return new Response(JSON.stringify([]));
+  });
+  render(<App />);
+  const create = screen.getByRole("button", { name: "New chat" });
+  await waitFor(() => expect(create).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Expand Alpha" }));
+  fireEvent.click(create);
+  await waitFor(() => expect(posts).toEqual(["alpha"]));
+});
+
 it("opens and closes Files from the same panel icon even before selecting a chat", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => new Response(JSON.stringify(
     String(input) === "/api/config"

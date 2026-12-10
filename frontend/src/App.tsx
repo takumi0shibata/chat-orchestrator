@@ -2514,7 +2514,8 @@ export function App() {
   }
 
   function toggleProject(projectId: string) {
-    setExpandedProjects((ids) => ids.includes(projectId)
+    if (!cid && !expandedProjects.includes(projectId)) rememberProject(projectId);
+    else setExpandedProjects((ids) => ids.includes(projectId)
       ? ids.filter((id) => id !== projectId)
       : [...ids, projectId]);
   }

@@ -39,6 +39,7 @@
 - Explain on the start screen that the Files panel lists the project's files once a chat is open, instead of showing the project folder as empty.
 
 - Wait for initial configuration, conversation, and settings restoration before enabling New chat, preventing late restoration from replacing a newly selected chat and hiding its draft.
+- Choose a project when its name is opened in the sidebar on the start screen, so New chat starts there instead of in the previously used project.
 
 - Prevent deleting chats with unconfirmed sandbox cleanup, preserving restart recovery and workspace protection.
 - Show "Loading your chats…" while the app starts instead of an empty "New chat" with an enabled message box, so text typed during startup no longer lands in the restored chat.
