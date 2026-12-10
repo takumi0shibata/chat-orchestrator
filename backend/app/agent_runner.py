@@ -10,7 +10,7 @@ import stat
 from datetime import datetime, timedelta, timezone
 from time import monotonic
 
-from openai import AuthenticationError
+from openai import APIConnectionError, AuthenticationError
 
 from app.attachments import direct_input, file_snapshot
 from app.checkpoints import CheckpointCancelled, Checkpoints, IncompleteCheckpoint
@@ -79,7 +79,7 @@ def jsonable(value):
 
 
 def directory_size(path):
-    """Bytes of regular files under path, without following symlinks."""
+    """Disk space allocated to regular files under path, without following symlinks."""
     total = 0
     for folder, dirs, files in os.walk(path, followlinks=False):
         for name in files:
@@ -88,7 +88,7 @@ def directory_size(path):
             except FileNotFoundError:
                 continue
             if stat.S_ISREG(info.st_mode):
-                total += info.st_size
+                total += info.st_blocks * 512
     return total
 
 
@@ -164,11 +164,18 @@ class RunManager:
             raise ValueError("Unknown or duplicate configured ID")
         return [mapping[i] for i in ids]
 
+    def workspace(self, conversation):
+        workspace = self.select(self.config.workspaces, [conversation["workspace_id"]])[0]
+        if not workspace.path.is_dir():
+            raise ValueError(
+                f"The folder for {workspace.label} ({workspace.path}) can't be found. It may have been moved, renamed, "
+                "or be on a disconnected drive. Put it back, or update its path in runtime.toml and restart the backend."
+            )
+        return workspace
+
     def validate(self, request):
         conversation = self.store.conversation(request.conversation_id)
-        workspace = self.select(self.config.workspaces, [conversation["workspace_id"]])[
-            0
-        ]
+        workspace = self.workspace(conversation)
         if str(workspace.path) in self.poisoned_workspaces:
             raise ValueError(
                 "Workspace is blocked after a container cleanup failure; restart the backend after fixing Docker"
@@ -301,9 +308,10 @@ class RunManager:
         root = self.settings.data_dir
         conversations = self.store.conversation_ids()
         attachments = root / "attachments"
-        orphans = [
-            d for d in (attachments.iterdir() if attachments.exists() else [])
+        orphan_sizes = [
+            size for d in (attachments.iterdir() if attachments.exists() else [])
             if d.is_dir() and not d.is_symlink() and d.name not in conversations
+            and (size := directory_size(d))
         ]
         runs = self.store.run_dates()
         checkpoint_runs = set()
@@ -319,8 +327,8 @@ class RunManager:
             ),
             attachments=dict(
                 bytes=directory_size(attachments),
-                orphaned_bytes=sum(directory_size(d) for d in orphans),
-                orphaned_conversations=len(orphans),
+                orphaned_bytes=sum(orphan_sizes),
+                orphaned_conversations=len(orphan_sizes),
             ),
             database=dict(bytes=sum(
                 (root / name).stat().st_size
@@ -763,6 +771,10 @@ class RunManager:
                     if run["status"] in {"failed", "stopped"}:
                         self.store.preserve_interrupted_context(run["id"])
                     continue
+                workspace = next(
+                    (w for w in self.config.workspaces if w.id == c["workspace_id"]),
+                    None,
+                )
                 try:
                     await docker("rm", "-f", "chat-agent-" + run["id"], timeout=10)
                     self.store.event(run["id"], "sandbox_cleanup_completed", {})
@@ -770,20 +782,19 @@ class RunManager:
                     if "No such container" in str(error):
                         self.store.event(run["id"], "sandbox_cleanup_completed", {})
                     else:
-                        workspace = next(
-                            (
-                                w
-                                for w in self.config.workspaces
-                                if w.id == c["workspace_id"]
-                            ),
-                            None,
-                        )
                         if workspace:
                             self.poisoned_workspaces.add(str(workspace.path))
                         self.store.event(run["id"], "sandbox_cleanup_failed", {})
                         log.warning(
                             "Unable to clean up interrupted sandbox %s", run["id"]
                         )
+                if (
+                    workspace and not self.store.needs_cleanup(run["id"])
+                    and self.settings.checkpoints and self.checkpoints.available
+                ):
+                    before, after, _ = await asyncio.to_thread(self.run_refs, run["id"], workspace)
+                    if before and not after:
+                        await self.checkpoint(run["id"], workspace, "after")
                 if run["status"] not in TERMINAL:
                     self.store.status(
                         run["id"],
@@ -817,6 +828,11 @@ class RunManager:
         ]:
             if secret:
                 text = text.replace(secret, "[redacted]")
+                text = re.sub(
+                    re.escape(secret[:4]) + r"[\w-]*(?:\*+|…|\.{2,})[\w-]*" + re.escape(secret[-4:]),
+                    "[redacted]",
+                    text,
+                )
         # Provider errors may mask the middle of a key, defeating exact matching.
         return re.sub(r"\bsk-(?:[A-Za-z0-9_*…-]|\.{2,})+", "[redacted]", text)
 
@@ -930,6 +946,11 @@ class RunManager:
                     if request.provider == "openai" else
                     "The provider rejected the credentials. Check this connection's API key and endpoint, then retry."
                 )
+            elif isinstance(error, APIConnectionError):
+                message = (
+                    "Could not reach the model provider. Check your internet connection and any proxy "
+                    "settings (HTTPS_PROXY in .env), then send the message again."
+                )
             else:
                 message = self.redact(str(error))[:4000]
             self.store.event(rid, "error", dict(message=message))
@@ -1029,8 +1050,12 @@ class RunManager:
             )
         mcp_servers = self.select(self.config.mcp_servers, request.mcp_ids)
         host_system = platform.system()
+        local_now = datetime.now().astimezone()
         run_environment = dict(
+            current_date=local_now.strftime("%Y-%m-%d (%A)"),
+            time_zone=local_now.strftime("%Z (UTC%z)"),
             host_os="macOS" if host_system == "Darwin" else host_system,
+            project_name=workspace.label,
             host_workspace_path=str(workspace.path),
             sandbox_workspace_path="/workspace",
             host_workspace_cd="cd " + shlex.quote(str(workspace.path)),
