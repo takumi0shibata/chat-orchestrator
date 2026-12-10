@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Refuse to save read-only project files from the text editor and explain how to edit them, instead of silently replacing the file.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
