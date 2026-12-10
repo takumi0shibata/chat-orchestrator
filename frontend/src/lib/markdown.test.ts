@@ -189,6 +189,27 @@ describe("artifact links", () => {
     expect(root.textContent).toContain("<script>alert(1)</script>");
   });
 
+  it.each([
+    "sandbox:/workspace/charts/bill.png",
+    "file:///workspace/charts/bill.png",
+    "charts/bill.png",
+  ])("shows workspace images through the conversation download API: %s", (url) => {
+    const image = render(`![Monthly bill](${url})`).querySelector("img");
+    expect(image).toHaveAttribute("src", `/api/conversations/conversation-1/download?path=${encodeURIComponent("charts/bill.png")}`);
+    expect(image).toHaveAttribute("alt", "Monthly bill");
+  });
+
+  it.each(["../secret.png", "/etc/passwd", "javascript:alert(1)", "data:image/svg+xml,bad"])("does not load unsafe images: %s", (url) => {
+    expect(render(`![Monthly bill](${url})`).querySelector("img")).toBeNull();
+  });
+
+  it("shows only the caption for workspace images outside a conversation", () => {
+    const root = document.createElement("div");
+    root.innerHTML = markdownToHtml("![Monthly bill](sandbox:/workspace/bill.png)");
+    expect(root.querySelector("img")).toBeNull();
+    expect(root.textContent?.trim()).toBe("Monthly bill");
+  });
+
   it("does not linkify paths inside inline or fenced code", () => {
     const root = render("`[file](report.md)`\n\n```markdown\n[file](report.md)\n```");
     expect(root.querySelector("a")).toBeNull();
