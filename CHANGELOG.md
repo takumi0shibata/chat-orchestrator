@@ -14,6 +14,7 @@
 ### Fixed
 
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
+- Reopen a project's untouched new chat when New chat is clicked after viewing another chat, instead of adding another empty "New chat" entry.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
 
