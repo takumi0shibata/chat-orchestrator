@@ -506,11 +506,15 @@ def test_storage_usage_and_cleanup(app_client, tmp_path):
     "".join(http.get(f"/api/runs/{run['id']}/events").iter_text())
     assert http.delete(f"/api/conversations/{gone}").status_code == 200
 
+    sample = tmp_path / "sample.txt"
+    sample.write_bytes(b"x" * 100)
+    on_disk = sample.stat().st_blocks * 512
+
     usage = http.get("/api/storage").json()
     assert usage["checkpoints"]["runs"] == 1 and usage["checkpoints"]["bytes"] > 0
     assert usage["checkpoints"]["oldest"] == run["created_at"]
     assert usage["attachments"]["orphaned_conversations"] == 1
-    assert usage["attachments"]["orphaned_bytes"] == 100
+    assert usage["attachments"]["orphaned_bytes"] == on_disk
     assert usage["database"]["bytes"] > 0
 
     # Recent checkpoints survive a 30-day cleanup; a 0-day cleanup removes them.
@@ -522,10 +526,23 @@ def test_storage_usage_and_cleanup(app_client, tmp_path):
     assert http.post("/api/storage/checkpoints/prune", json={"older_than_days": -1}).status_code == 422
 
     freed = http.post("/api/storage/attachments/prune-orphans").json()
-    assert freed["freed_bytes"] == 100
+    assert freed["freed_bytes"] == on_disk
     assert freed["usage"]["attachments"]["orphaned_conversations"] == 0
     # The live conversation's attachment is kept.
-    assert freed["usage"]["attachments"]["bytes"] == 100
+    assert freed["usage"]["attachments"]["bytes"] == on_disk
+
+
+def test_storage_reports_disk_space_of_small_checkpoint_objects(app_client, tmp_path):
+    http, work, _ = app_client
+    for i in range(200):
+        (work / f"{i}.txt").write_text(str(i))
+    cid = http.post("/api/conversations", json={"workspace_id": "work"}).json()["id"]
+    run = http.post("/api/runs", json={"conversation_id": cid, "input": "x"}).json()
+    "".join(http.get(f"/api/runs/{run['id']}/events").iter_text())
+    sample = tmp_path / "sample.txt"
+    sample.write_text("0")
+    # Each file's content is stored as its own object file, which fills at least one block.
+    assert http.get("/api/storage").json()["checkpoints"]["bytes"] >= 200 * sample.stat().st_blocks * 512
 
 
 def test_storage_ignores_empty_attachment_folders_of_deleted_chats(app_client):
