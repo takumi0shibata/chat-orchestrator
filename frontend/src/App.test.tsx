@@ -934,6 +934,7 @@ it("opens and closes Files from the same panel icon even before selecting a chat
   fireEvent.click(toggle);
   expect(container.querySelector("#files-panel")).not.toHaveClass("is-open");
   await waitFor(() => expect(screen.getByText("Explore, analyze, create.")).toBeInTheDocument());
+  expect(await screen.findByText(/Copy runtime\.example\.toml to runtime\.toml/)).toBeInTheDocument();
 });
 
 it("keeps the terminal mounted when the chat changes", async () => {
@@ -2111,6 +2112,31 @@ describe("new chat defaults, budget and storage settings", () => {
   });
 });
 
+
+it("retries startup until the server answers instead of staying stuck", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    let reachable = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/api/settings" && !reachable) return new Response("Bad Gateway", { status: 502 });
+      return new Response(JSON.stringify(
+        url === "/api/config" ? { providers: [], workspaces: [{ id: "w", label: "Work", path: "/work" }], skills: [], resources: [], mcp_servers: [] }
+          : url === "/api/settings" ? { title_provider: "openai", title_model: "gpt-5.6-sol", theme_color: "#25262A" }
+          : [],
+      ));
+    });
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the Orchestrator server. Retrying…");
+    expect(screen.queryByText(/runtime\.example\.toml/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New chat" })).toBeDisabled();
+    reachable = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Expand Work" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
 
 it("does not delete a chat when confirmation is cancelled", async () => {
   vi.spyOn(window, "confirm").mockReturnValue(false);
