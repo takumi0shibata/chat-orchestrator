@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Shorten long attachment names by their UTF-8 byte length, so files with long Japanese or emoji names attach instead of failing with a server error.
 - Tell the model the project's sidebar name in each run's environment, so requests such as "save it in my Paperwork folder" save into the open project instead of looking for a missing folder.
 - Tell the model the current local date and time zone in each run's environment, so date questions and dated records such as Guild Journal activity files use the real day.
 - Redact masked fragments of any configured API key, not only `sk-` keys, so a wrong key from another provider no longer leaks its first and last characters into the backend log.
