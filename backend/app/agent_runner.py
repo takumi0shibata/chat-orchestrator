@@ -1040,7 +1040,10 @@ class RunManager:
             )
         mcp_servers = self.select(self.config.mcp_servers, request.mcp_ids)
         host_system = platform.system()
+        local_now = datetime.now().astimezone()
         run_environment = dict(
+            current_date=local_now.strftime("%Y-%m-%d (%A)"),
+            time_zone=local_now.strftime("%Z (UTC%z)"),
             host_os="macOS" if host_system == "Darwin" else host_system,
             host_workspace_path=str(workspace.path),
             sandbox_workspace_path="/workspace",
