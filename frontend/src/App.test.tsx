@@ -1638,7 +1638,12 @@ it("reconnects from the last event sequence and aborts subscriptions when switch
 it("follows content and viewport resizing but keeps the position when the user scrolls up", async () => {
   let notifyResize: () => void = () => {};
   const OriginalObserver = globalThis.ResizeObserver;
-  globalThis.ResizeObserver = class { constructor(callback: () => void) { notifyResize = callback; } observe() {} disconnect() {} unobserve() {} } as unknown as typeof ResizeObserver;
+  globalThis.ResizeObserver = class {
+    callback: () => void;
+    constructor(callback: () => void) { this.callback = callback; }
+    observe(element: Element) { if (element.classList.contains("chat-scroll")) notifyResize = this.callback; }
+    disconnect() {} unobserve() {}
+  } as unknown as typeof ResizeObserver;
   try {
     mockUxApi();
     const { container } = render(<App />);
@@ -2236,4 +2241,20 @@ it.each(["config", "conversations", "settings"])("waits for initial %s restorati
   await waitFor(() => expect(localStorage.getItem("workspace-conversation")).toBe("fresh"));
   expect(message).toHaveValue("Keep this new-chat draft");
   expect(fetch.mock.calls.filter(([url, init]) => url === "/api/conversations" && init?.method === "POST")).toHaveLength(1);
+});
+
+it("shows a loading state instead of an empty chat until the restored chat is known", async () => {
+  let release!: () => void;
+  const settingsPending = new Promise<void>((resolve) => { release = resolve; });
+  mockUxApi((url) => url === "/api/settings"
+    ? settingsPending.then(() => new Response(JSON.stringify({ title_provider: "openai", title_model: "gpt-5.6-sol", theme_color: "#25262A" })))
+    : undefined);
+  render(<App />);
+  expect(screen.getByText("Loading your chats…")).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "New chat" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
+  await act(async () => { release(); });
+  expect(await screen.findByRole("heading", { name: "UX chat" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Message" }).style.height).toBe("82px");
+  expect(screen.queryByText("Loading your chats…")).not.toBeInTheDocument();
 });
