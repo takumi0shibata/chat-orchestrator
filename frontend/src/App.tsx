@@ -1844,7 +1844,7 @@ export function App() {
     if (element.parentElement) observer?.observe(element.parentElement);
     window.addEventListener("resize", resize);
     return () => { observer?.disconnect(); window.removeEventListener("resize", resize); };
-  }, [input, cid]);
+  }, [input, cid, configReady]);
 
   async function togglePin(conversation: Conversation) {
     conversationRefresh.current?.abort();
@@ -2740,7 +2740,7 @@ export function App() {
         /></Suspense> : <p className="muted" role="status">This project is no longer registered.</p> : settingsPage !== "chat" ? (
           <SettingsPanel appearance={appearance} onAppearanceChange={changeAppearance} page={settingsPage} config={config} settings={appSettings} costs={costs} refreshKey={finishedRuns} onNavigate={setSettingsPage} onChange={saveAppSettings} onRefresh={refreshConfig} />
         ) : <>
-        {cid && (
+        {cid && configReady && (
           <header className="chat-header">
             <Icon name="folder" size={17} />
             <h1 title={current?.title || "New chat"}>{current?.title || "New chat"}</h1>
@@ -2790,6 +2790,7 @@ export function App() {
             </div>
           ) : (
             <div className="chat-column" ref={chatContent}>
+              {!configReady && <p className="muted" role="status">Loading your chats…</p>}
               {runs.map((run) => (
                 <RunView
                   onFilesChanged={() => { if (fileConversation.current === run.conversation_id) setFileRevision((value) => value + 1); }}
@@ -2807,7 +2808,7 @@ export function App() {
             </div>
           )}
         </div>
-        {cid && (
+        {cid && configReady && (
           <form className="composer" onSubmit={submit}>
             {newChat && <h2 className="composer-greeting">What should we work on?</h2>}
             {connection && (
