@@ -2192,6 +2192,20 @@ it("reuses an untouched new chat instead of creating another empty record", asyn
   expect(fetchMock.mock.calls.filter(([url, options]) => url === "/api/conversations" && options?.method === "POST")).toHaveLength(0);
 });
 
+it("focuses the message box after creating a new chat", async () => {
+  const fresh = { id: "n", workspace_id: "w", title: "New chat", updated_at: run.updated_at };
+  let created = false;
+  mockUxApi((url, options) => url === "/api/conversations" && options?.method === "POST" ? (created = true, new Response(JSON.stringify(fresh)))
+    : url === "/api/conversations" && created ? new Response(JSON.stringify([fresh, uxConversation]))
+    : url === "/api/conversations/n" ? new Response(JSON.stringify({ ...fresh, runs: [] })) : undefined);
+  render(<App />);
+  await screen.findByRole("heading", { name: "UX chat" });
+  await waitFor(() => expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+  await screen.findByRole("heading", { name: "New chat" });
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus());
+});
+
 
 it("rejects oversized attachments before uploading", async () => {
   const fetchMock = mockUxApi((url) => url === "/api/config" ? new Response(JSON.stringify({
