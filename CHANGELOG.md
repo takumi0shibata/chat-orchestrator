@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Explain when a project's folder has been moved, renamed, or disconnected, in the Files panel and when sending a message, instead of a generic load error or a Docker bind-mount error.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.

@@ -164,11 +164,18 @@ class RunManager:
             raise ValueError("Unknown or duplicate configured ID")
         return [mapping[i] for i in ids]
 
+    def workspace(self, conversation):
+        workspace = self.select(self.config.workspaces, [conversation["workspace_id"]])[0]
+        if not workspace.path.is_dir():
+            raise ValueError(
+                f"The folder for {workspace.label} ({workspace.path}) can't be found. It may have been moved, renamed, "
+                "or be on a disconnected drive. Put it back, or update its path in runtime.toml and restart the backend."
+            )
+        return workspace
+
     def validate(self, request):
         conversation = self.store.conversation(request.conversation_id)
-        workspace = self.select(self.config.workspaces, [conversation["workspace_id"]])[
-            0
-        ]
+        workspace = self.workspace(conversation)
         if str(workspace.path) in self.poisoned_workspaces:
             raise ValueError(
                 "Workspace is blocked after a container cleanup failure; restart the backend after fixing Docker"
