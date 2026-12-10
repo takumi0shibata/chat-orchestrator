@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Keep words and prices whole in answer tables, scrolling a wide table sideways instead of breaking cells mid-word.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
