@@ -59,7 +59,12 @@ markdown.core.ruler.after("inline", "artifact_links", (state) => {
     const children = token.children || [];
     let inertLink = false;
     for (const child of children) {
-      if (child.type === "link_open") {
+      if (child.type === "image") {
+        const src = String(child.attrGet("src") || "");
+        const artifactSrc = isExternalLink(src) ? src : artifactDownloadUrl(src, conversationId);
+        if (artifactSrc) child.attrSet("src", artifactSrc);
+        else child.type = "text";
+      } else if (child.type === "link_open") {
         const url = String(child.attrGet("href") || "");
         inertLink = false;
         if (isExternalLink(url)) {
@@ -84,13 +89,6 @@ markdown.core.ruler.after("inline", "artifact_links", (state) => {
     }
   }
 });
-// Images are not file-download links; do not load local paths as browser URLs.
-const renderImage = markdown.renderer.rules.image;
-markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
-  const src = String(tokens[index].attrGet("src") || "");
-  return isExternalLink(src) ? renderImage(tokens, index, options, env, renderer)
-    : escapeHtmlText(tokens[index].content);
-};
 markdown.use(texmath, {
   engine: katex,
   delimiters: ["dollars", "brackets"],
