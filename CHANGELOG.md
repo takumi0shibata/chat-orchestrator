@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Shorten long attachment names by their UTF-8 byte length, so files with long Japanese or emoji names attach instead of failing with a server error.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.

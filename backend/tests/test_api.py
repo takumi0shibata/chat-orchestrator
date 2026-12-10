@@ -286,6 +286,26 @@ def test_long_attachment_names_keep_direct_input_extension(app_client, suffix, c
     assert download.status_code == 200 and download.content == content
 
 
+@pytest.mark.parametrize("filename", [
+    "町内会の秋祭りのお知らせと当番表_" * 6 + ".pdf",
+    "町内会の秋祭りのお知らせと当番表_" * 15 + ".pdf",
+    "🍞🥐☕ morning bakery receipt 🍞🥐☕ " * 8 + ".jpg",
+])
+def test_long_multibyte_attachment_names_fit_filesystem_limit(app_client, filename):
+    http, _, _ = app_client
+    cid = http.app.state.store.create_conversation("work")["id"]
+    response = http.post(
+        "/api/attachments", data={"conversation_id": cid},
+        files=[("files", (filename, b"data", "application/octet-stream"))],
+    )
+    assert response.status_code == 200
+    uploaded = response.json()[0]
+    assert len(uploaded["name"].encode()) <= 200
+    assert uploaded["name"].endswith(filename[-4:]) and filename.startswith(uploaded["name"][:-4])
+    download = http.get(f"/api/conversations/{cid}/attachments/{uploaded['id']}")
+    assert download.status_code == 200 and download.content == b"data"
+
+
 def test_search_and_pin_api(app_client):
     http, _, _ = app_client
     c = http.post("/api/conversations", json={"workspace_id": "work"}).json()
