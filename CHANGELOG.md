@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Tell the model the project's sidebar name in each run's environment, so requests such as "save it in my Paperwork folder" save into the open project instead of looking for a missing folder.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.

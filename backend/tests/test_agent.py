@@ -228,6 +228,7 @@ def test_fixed_sandbox_instructions_survive_rounds_and_compaction(
             assert requirement in instructions
         environment = run_environment(client.calls[1])
         assert environment["host_os"] == host_os
+        assert environment["project_name"] == "Work"
         assert environment["host_workspace_path"] == str(workspace.resolve())
         assert environment["sandbox_workspace_path"] == "/workspace"
         assert shlex.split(environment["host_workspace_cd"]) == ["cd", str(workspace.resolve())]

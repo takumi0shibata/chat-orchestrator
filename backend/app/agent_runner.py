@@ -1031,6 +1031,7 @@ class RunManager:
         host_system = platform.system()
         run_environment = dict(
             host_os="macOS" if host_system == "Darwin" else host_system,
+            project_name=workspace.label,
             host_workspace_path=str(workspace.path),
             sandbox_workspace_path="/workspace",
             host_workspace_cd="cd " + shlex.quote(str(workspace.path)),
