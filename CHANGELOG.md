@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Show Docker's own reason (daemon not running, or socket permission denied) when the sandbox preflight fails on Docker CLI versions before 28.1, instead of "Docker did not report a server version."
 - Explain when a project's folder has been moved, renamed, or disconnected, in the Files panel and when sending a message, instead of a generic load error or a Docker bind-mount error.
 - Label runs interrupted by a backend restart as interrupted, show the reason, and save their final checkpoint at startup, so the files they changed get a changes card with Undo.
 - Show changes cards, Undo, and diffs without waiting for a running checkpoint of the same project, such as the startup warm-up, to finish hashing files.
