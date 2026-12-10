@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Lay out right-to-left text such as Arabic and Hebrew right-to-left in answers, sent messages, and the message box, choosing the direction per paragraph so English and Japanese text is unchanged.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.

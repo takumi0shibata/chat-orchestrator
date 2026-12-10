@@ -84,6 +84,10 @@ markdown.core.ruler.after("inline", "artifact_links", (state) => {
     }
   }
 });
+const textBlocks = new Set(["paragraph_open", "heading_open", "list_item_open", "th_open", "td_open"]);
+markdown.core.ruler.push("auto_direction", (state) => {
+  for (const token of state.tokens) if (textBlocks.has(token.type)) token.attrSet("dir", "auto");
+});
 // Images are not file-download links; do not load local paths as browser URLs.
 const renderImage = markdown.renderer.rules.image;
 markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {

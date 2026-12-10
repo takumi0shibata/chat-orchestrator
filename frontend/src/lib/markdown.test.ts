@@ -104,6 +104,15 @@ describe("markdownToHtml", () => {
     expect(root.querySelectorAll("p")).toHaveLength(2);
     expect(root.querySelector("ul")).toBeNull();
   });
+
+  it("lets each text block take its direction from its own text", () => {
+    const root = document.createElement("div");
+    root.innerHTML = markdownToHtml("# عنوان\n\nعلى الحلويات اللذيذة!\n\n- שלום\n\n| א | b |\n| - | - |\n| ج | d |");
+
+    const blocks = root.querySelectorAll("h1, p, li, th, td");
+    expect(blocks).toHaveLength(7);
+    for (const block of blocks) expect(block).toHaveAttribute("dir", "auto");
+  });
 });
 
 it("resolves Japanese sandbox artifacts through the conversation download API", () => {
