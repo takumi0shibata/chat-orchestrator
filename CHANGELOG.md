@@ -18,6 +18,7 @@
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
 
 - Wait for initial configuration, conversation, and settings restoration before enabling New chat, preventing late restoration from replacing a newly selected chat and hiding its draft.
+- Choose a project when its name is opened in the sidebar on the start screen, so New chat starts there instead of in the previously used project.
 
 - Prevent deleting chats with unconfirmed sandbox cleanup, preserving restart recovery and workspace protection.
 - Serialize storage cleanup with run creation, uploads, and chat deletion, retaining the guard until background cleanup finishes even if its request is cancelled. Recheck ownership before pruning attachments and checkpoint refs so newly created data is preserved.
