@@ -4,7 +4,9 @@ import json
 import os
 import shlex
 import time
+from datetime import datetime
 from types import SimpleNamespace as NS
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -239,6 +241,28 @@ def test_fixed_sandbox_instructions_survive_rounds_and_compaction(
         await manager.shutdown()
 
     asyncio.run(scenario())
+
+
+def test_run_environment_gives_local_date_and_time_zone(tmp_path, monkeypatch):
+    monkeypatch.setenv("TZ", "Pacific/Kiritimati")
+    time.tzset()
+
+    async def scenario():
+        manager, _, client, request = setup(tmp_path, [[message()]])
+        run = manager.start(request)
+        await manager.tasks[run["id"]]
+        environment = run_environment(client.calls[0])
+        today = datetime.now(ZoneInfo("Pacific/Kiritimati"))
+        assert environment["current_date"] == today.strftime("%Y-%m-%d (%A)")
+        assert environment["time_zone"].endswith("(UTC+1400)")
+        assert "current_date" not in client.calls[0]["instructions"]
+        await manager.shutdown()
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        monkeypatch.undo()
+        time.tzset()
 
 
 @pytest.mark.parametrize("provider", ["openai", "azure_openai"])
