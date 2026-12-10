@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Tell the model the project's sidebar name in each run's environment, so requests such as "save it in my Paperwork folder" save into the open project instead of looking for a missing folder.
 - Tell the model the current local date and time zone in each run's environment, so date questions and dated records such as Guild Journal activity files use the real day.
 - Redact masked fragments of any configured API key, not only `sk-` keys, so a wrong key from another provider no longer leaks its first and last characters into the backend log.
 - Show an actionable message when the model provider cannot be reached (offline, wrong proxy, firewall or VPN) instead of the bare "Connection error.".
