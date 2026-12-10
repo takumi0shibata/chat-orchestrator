@@ -117,7 +117,7 @@ it("resolves Japanese sandbox artifacts through the conversation download API", 
 });
 
 it("keeps unsafe or unscoped artifact paths inert", () => {
-  for (const path of ["sandbox:/workspace/../secret", "sandbox:/workspace/%2e%2e/secret", "sandbox:/workspace/%2fetc/passwd", "sandbox:/workspace/%00bad", "sandbox:/workspace/%ZZ", "sandbox:/input/file", "javascript:alert(1)"]) {
+  for (const path of ["sandbox:/workspace/../secret", "sandbox:/workspace/%2e%2e/secret", "sandbox:/workspace/%2fetc/passwd", "sandbox:/workspace/%00bad", "sandbox:/input/file", "javascript:alert(1)"]) {
     expect(markdownToHtml(`[file](${path})`, "conversation-1")).not.toContain('<a ');
   }
   expect(markdownToHtml('[file](sandbox:/workspace/result.md)')).not.toContain('<a ');
@@ -153,6 +153,15 @@ describe("artifact links", () => {
     expect(link?.querySelector("code")).toHaveTextContent("結果.docx");
   });
 
+  it.each([
+    ["<sandbox:/workspace/nikko 50% deposit.txt>", "nikko 50% deposit.txt"],
+    ["sandbox:/workspace/%ZZ", "%ZZ"],
+    ["report%ZZ.md", "report%ZZ.md"],
+  ])("keeps a literal percent sign that is not an escape: %s", (url, path) => {
+    const link = render(`[file](${url})`).querySelector("a");
+    expect(link).toHaveAttribute("href", `/api/conversations/conversation-1/download?path=${encodeURIComponent(path)}`);
+  });
+
   it("supports reference links and encodes the conversation independently", () => {
     const link = render("[report][file]\n\n[file]: sandbox:/workspace/report.md", "conversation /2").querySelector("a");
     expect(link).toHaveAttribute("href", "/api/conversations/conversation%20%2F2/download?path=report.md");
@@ -161,12 +170,14 @@ describe("artifact links", () => {
   it.each([
     "file:///etc/passwd", "file://other/workspace/report.md", "/etc/passwd",
     "../secret", "reports/../secret", "reports/%2e%2e/secret", "%2fetc/passwd",
-    "sandbox:/input/file", "sandbox:/workspace/%ZZ", "report%ZZ.md",
+    "sandbox:/input/file", "sandbox:/workspace/bills/", "bills/",
     "javascript:alert(1)", "javascript%3Aalert(1)", "data:text/html,bad",
     "//evil.example/report.md", "report.md?path=secret", "report.md#fragment",
     "sandbox:/workspace/%5csecret", "sandbox:/workspace/%00secret",
-  ])("does not render unsafe links: %s", (url) => {
-    expect(render(`[file](${url})`).querySelector("a")).toBeNull();
+  ])("renders unsafe or folder links as their label only: %s", (url) => {
+    const root = render(`[file](${url})`);
+    expect(root.querySelector("a")).toBeNull();
+    expect(root.textContent?.trim()).toBe("file");
   });
 
   it("keeps external links in a separate tab and escapes raw HTML", () => {

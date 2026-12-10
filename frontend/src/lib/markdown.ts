@@ -11,7 +11,7 @@ export function artifactDownloadUrl(url: string, conversationId?: string): strin
   if (/[?#]/.test(relative)) return null;
   let path: string;
   try { path = decodeURIComponent(relative); }
-  catch { return null; }
+  catch { path = relative; }
   if (path.startsWith("./")) path = path.slice(2);
   if (!path || path.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(path)
     || /[\\\x00-\x1f\x7f]/.test(path)
@@ -50,7 +50,7 @@ const isExternalLink = (url: string) => /^https?:\/\//i.test(url);
 // Keep artifact URLs unnormalized until validation: URI normalization would hide
 // malformed percent escapes and could change the file's actual name.
 markdown.normalizeLink = (url) => isExternalLink(url) ? normalizeLink(url) : url;
-markdown.validateLink = (url) => isExternalLink(url) || artifactDownloadUrl(url, "validation") !== null;
+markdown.validateLink = () => true;
 markdown.renderer.rules.fence = (tokens, index) => renderCodeBlock(tokens[index].info.trim(), tokens[index].content);
 markdown.renderer.rules.code_block = (tokens, index) => renderCodeBlock("", tokens[index].content);
 markdown.core.ruler.after("inline", "artifact_links", (state) => {

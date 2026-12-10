@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Render workspace file links whose name contains a literal "%" as download links, and show links to folders or unsupported targets as their plain label instead of raw Markdown with the sandbox path.
 - Shorten long attachment names by their UTF-8 byte length, so files with long Japanese or emoji names attach instead of failing with a server error.
 - Tell the model the project's sidebar name in each run's environment, so requests such as "save it in my Paperwork folder" save into the open project instead of looking for a missing folder.
 - Tell the model the current local date and time zone in each run's environment, so date questions and dated records such as Guild Journal activity files use the real day.
