@@ -1876,9 +1876,11 @@ export function App() {
   }
   useEffect(() => {
     let alive = true;
-    Promise.all([api<Config>("/config"), api<Conversation[]>("/conversations"), api<AppSettings>("/settings")])
+    let retry: ReturnType<typeof setTimeout>;
+    const load = () => Promise.all([api<Config>("/config"), api<Conversation[]>("/conversations"), api<AppSettings>("/settings")])
       .then(([c, cs, savedSettings]) => {
         if (!alive) return;
+        setError("");
         setConfig(c);
         setAppSettings(savedSettings);
         setConversations(cs);
@@ -1899,9 +1901,15 @@ export function App() {
         }
         setCid(restoredConversation?.id || "");
       })
-      .catch((e) => alive && setError(String(e)));
+      .catch(() => {
+        if (!alive) return;
+        setError("Can't reach the Orchestrator server. Retrying…");
+        retry = setTimeout(load, 2000);
+      });
+    void load();
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
   }, []);
 
@@ -2768,7 +2776,7 @@ export function App() {
                 <br />
                 Ask the agent to inspect, edit, and check your files.
               </p>
-              {!config?.workspaces.length && (
+              {config && !config.workspaces.length && (
                 <p className="setup-note">
                   Copy runtime.example.toml to runtime.toml and set an absolute
                   workspace path.

@@ -36,6 +36,7 @@
 - Serialize storage cleanup with run creation, uploads, and chat deletion, retaining the guard until background cleanup finishes even if its request is cancelled. Recheck ownership before pruning attachments and checkpoint refs so newly created data is preserved.
 - Show projects and chats in the sidebar on windows 700px wide or narrower, where the list had been squeezed to a strip that could not be read or tapped.
 - Clean up old checkpoints in Settings → Storage without repacking the whole checkpoint store, which kept git using the CPU for a long time on large stores. Retained checkpoints are no longer recompressed, so the store can stay larger than after a cleanup in earlier releases. Git commands that time out now stop together with the processes they started.
+- Retry loading the app when the server is not reachable yet, showing "Can't reach the Orchestrator server. Retrying…" instead of staying stuck until a manual reload. The runtime.toml setup hint now appears only when the loaded configuration has no projects.
 
 ### Added
 
