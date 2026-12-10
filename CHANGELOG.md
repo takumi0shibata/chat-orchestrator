@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Show Docker's own reason (daemon not running, or socket permission denied) when the sandbox preflight fails on Docker CLI versions before 28.1, instead of "Docker did not report a server version."
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
