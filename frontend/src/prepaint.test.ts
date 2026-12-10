@@ -12,3 +12,6 @@ it.each([["dark", false, "dark"], ["light", true, "light"], ["system", true, "da
   expect(document.documentElement.dataset.theme).toBe(expected);
   expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(expected === "dark" ? "#202022" : "#fafafa");
 });
+it("declares the English UI language", () => {
+  expect(new DOMParser().parseFromString(html, "text/html").documentElement.lang).toBe("en");
+});

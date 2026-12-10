@@ -2201,6 +2201,7 @@ export function App() {
       await refreshConversations();
       rememberProject(projectId);
       setCid(c.id);
+      pendingSelection.current = 0;
     } catch (e) {
       setError(String(e));
     } finally {
