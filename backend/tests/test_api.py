@@ -117,6 +117,21 @@ def test_chatgpt_title_selection_survives_disconnection_without_api_billing_fall
     assert http.get("/api/settings").json()["title_provider"] == "chatgpt"
 
 
+def test_missing_project_folder_is_reported_before_files_and_runs(app_client):
+    http, work, _ = app_client
+    cid = http.post("/api/conversations", json={"workspace_id": "work"}).json()["id"]
+    work.rename(work.with_name("work-moved"))
+    message = (
+        f"The folder for Work ({work.resolve()}) can't be found. It may have been moved, renamed, "
+        "or be on a disconnected drive. Put it back, or update its path in runtime.toml and restart the backend."
+    )
+    files = http.get(f"/api/conversations/{cid}/files")
+    assert files.status_code == 400 and files.json()["detail"] == message
+    run = http.post("/api/runs", json={"conversation_id": cid, "input": "hello"})
+    assert run.status_code == 400 and run.json()["detail"] == message
+    assert http.get(f"/api/conversations/{cid}").json()["runs"] == []
+
+
 def test_run_events_replay_delete_preserves_original(app_client):
     http, work, _ = app_client
     original = work / "original.txt"
@@ -284,6 +299,39 @@ def test_long_attachment_names_keep_direct_input_extension(app_client, suffix, c
     assert direct_input(attachment)["type"] == ("input_file" if suffix == ".pdf" else "input_image")
     download = http.get(f"/api/conversations/{cid}/attachments/{uploaded['id']}")
     assert download.status_code == 200 and download.content == content
+
+
+@pytest.mark.parametrize("filename", [
+    "町内会の秋祭りのお知らせと当番表_" * 6 + ".pdf",
+    "町内会の秋祭りのお知らせと当番表_" * 15 + ".pdf",
+    "🍞🥐☕ morning bakery receipt 🍞🥐☕ " * 8 + ".jpg",
+])
+def test_long_multibyte_attachment_names_fit_filesystem_limit(app_client, filename):
+    http, _, _ = app_client
+    cid = http.app.state.store.create_conversation("work")["id"]
+    response = http.post(
+        "/api/attachments", data={"conversation_id": cid},
+        files=[("files", (filename, b"data", "application/octet-stream"))],
+    )
+    assert response.status_code == 200
+    uploaded = response.json()[0]
+    assert len(uploaded["name"].encode()) <= 200
+    assert uploaded["name"].endswith(filename[-4:]) and filename.startswith(uploaded["name"][:-4])
+    download = http.get(f"/api/conversations/{cid}/attachments/{uploaded['id']}")
+    assert download.status_code == 200 and download.content == b"data"
+
+
+@pytest.mark.parametrize("suffix", [".tar.gz", ".backup.zip", ".min.js", ".pdf"])
+def test_long_attachment_names_keep_double_extension(app_client, suffix):
+    http, _, _ = app_client
+    cid = http.app.state.store.create_conversation("work")["id"]
+    response = http.post(
+        "/api/attachments", data={"conversation_id": cid},
+        files=[("files", ("notes. draft" + "p" * 280 + suffix, b"data", "application/octet-stream"))],
+    )
+    assert response.status_code == 200
+    name = response.json()[0]["name"]
+    assert len(name) == 200 and name.endswith("p" + suffix)
 
 
 def test_search_and_pin_api(app_client):
@@ -458,11 +506,15 @@ def test_storage_usage_and_cleanup(app_client, tmp_path):
     "".join(http.get(f"/api/runs/{run['id']}/events").iter_text())
     assert http.delete(f"/api/conversations/{gone}").status_code == 200
 
+    sample = tmp_path / "sample.txt"
+    sample.write_bytes(b"x" * 100)
+    on_disk = sample.stat().st_blocks * 512
+
     usage = http.get("/api/storage").json()
     assert usage["checkpoints"]["runs"] == 1 and usage["checkpoints"]["bytes"] > 0
     assert usage["checkpoints"]["oldest"] == run["created_at"]
     assert usage["attachments"]["orphaned_conversations"] == 1
-    assert usage["attachments"]["orphaned_bytes"] == 100
+    assert usage["attachments"]["orphaned_bytes"] == on_disk
     assert usage["database"]["bytes"] > 0
 
     # Recent checkpoints survive a 30-day cleanup; a 0-day cleanup removes them.
@@ -474,10 +526,35 @@ def test_storage_usage_and_cleanup(app_client, tmp_path):
     assert http.post("/api/storage/checkpoints/prune", json={"older_than_days": -1}).status_code == 422
 
     freed = http.post("/api/storage/attachments/prune-orphans").json()
-    assert freed["freed_bytes"] == 100
+    assert freed["freed_bytes"] == on_disk
     assert freed["usage"]["attachments"]["orphaned_conversations"] == 0
     # The live conversation's attachment is kept.
-    assert freed["usage"]["attachments"]["bytes"] == 100
+    assert freed["usage"]["attachments"]["bytes"] == on_disk
+
+
+def test_storage_reports_disk_space_of_small_checkpoint_objects(app_client, tmp_path):
+    http, work, _ = app_client
+    for i in range(200):
+        (work / f"{i}.txt").write_text(str(i))
+    cid = http.post("/api/conversations", json={"workspace_id": "work"}).json()["id"]
+    run = http.post("/api/runs", json={"conversation_id": cid, "input": "x"}).json()
+    "".join(http.get(f"/api/runs/{run['id']}/events").iter_text())
+    sample = tmp_path / "sample.txt"
+    sample.write_text("0")
+    # Each file's content is stored as its own object file, which fills at least one block.
+    assert http.get("/api/storage").json()["checkpoints"]["bytes"] >= 200 * sample.stat().st_blocks * 512
+
+
+def test_storage_ignores_empty_attachment_folders_of_deleted_chats(app_client):
+    http, _, _ = app_client
+    cid = http.post("/api/conversations", json={"workspace_id": "work"}).json()["id"]
+    # Every sandbox mounts the chat's attachment folder, even with no uploads.
+    (http.app.state.store.root / "attachments" / cid).mkdir(parents=True)
+    assert http.delete(f"/api/conversations/{cid}").status_code == 200
+
+    attachments = http.get("/api/storage").json()["attachments"]
+    assert attachments["orphaned_conversations"] == 0
+    assert attachments["orphaned_bytes"] == 0
 
 
 def test_file_listing_has_no_gitignore_decoration(app_client):

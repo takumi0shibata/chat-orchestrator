@@ -11,7 +11,7 @@ export function artifactDownloadUrl(url: string, conversationId?: string): strin
   if (/[?#]/.test(relative)) return null;
   let path: string;
   try { path = decodeURIComponent(relative); }
-  catch { return null; }
+  catch { path = relative; }
   if (path.startsWith("./")) path = path.slice(2);
   if (!path || path.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(path)
     || /[\\\x00-\x1f\x7f]/.test(path)
@@ -50,7 +50,7 @@ const isExternalLink = (url: string) => /^https?:\/\//i.test(url);
 // Keep artifact URLs unnormalized until validation: URI normalization would hide
 // malformed percent escapes and could change the file's actual name.
 markdown.normalizeLink = (url) => isExternalLink(url) ? normalizeLink(url) : url;
-markdown.validateLink = (url) => isExternalLink(url) || artifactDownloadUrl(url, "validation") !== null;
+markdown.validateLink = () => true;
 markdown.renderer.rules.fence = (tokens, index) => renderCodeBlock(tokens[index].info.trim(), tokens[index].content);
 markdown.renderer.rules.code_block = (tokens, index) => renderCodeBlock("", tokens[index].content);
 markdown.core.ruler.after("inline", "artifact_links", (state) => {
@@ -59,7 +59,12 @@ markdown.core.ruler.after("inline", "artifact_links", (state) => {
     const children = token.children || [];
     let inertLink = false;
     for (const child of children) {
-      if (child.type === "link_open") {
+      if (child.type === "image") {
+        const src = String(child.attrGet("src") || "");
+        const artifactSrc = isExternalLink(src) ? src : artifactDownloadUrl(src, conversationId);
+        if (artifactSrc) child.attrSet("src", artifactSrc);
+        else child.type = "text";
+      } else if (child.type === "link_open") {
         const url = String(child.attrGet("href") || "");
         inertLink = false;
         if (isExternalLink(url)) {
@@ -88,13 +93,6 @@ const textBlocks = new Set(["paragraph_open", "heading_open", "list_item_open", 
 markdown.core.ruler.push("auto_direction", (state) => {
   for (const token of state.tokens) if (textBlocks.has(token.type)) token.attrSet("dir", "auto");
 });
-// Images are not file-download links; do not load local paths as browser URLs.
-const renderImage = markdown.renderer.rules.image;
-markdown.renderer.rules.image = (tokens, index, options, env, renderer) => {
-  const src = String(tokens[index].attrGet("src") || "");
-  return isExternalLink(src) ? renderImage(tokens, index, options, env, renderer)
-    : escapeHtmlText(tokens[index].content);
-};
 markdown.use(texmath, {
   engine: katex,
   delimiters: ["dollars", "brackets"],

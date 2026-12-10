@@ -58,6 +58,40 @@ def test_first_run_waits_for_checkpoint_repository_initialization(setup, monkeyp
     assert (work / "a.txt").read_text() == "before"
 
 
+def test_reading_checkpoints_does_not_wait_for_a_running_snapshot(setup, monkeypatch):
+    cp, work = setup
+    (work / "a.txt").write_text("before")
+    before = cp.snapshot_run(work, "run", "before")["commit"]
+    (work / "a.txt").write_text("after")
+    after = cp.snapshot_run(work, "run", "after")["commit"]
+    (work / "b.txt").write_text("new")
+    hashing, release = threading.Event(), threading.Event()
+    git = cp.git
+
+    def slow_hash(repo, *args, **kwargs):
+        if args[0] == "hash-object":
+            hashing.set()
+            assert release.wait(5)
+        return git(repo, *args, **kwargs)
+
+    monkeypatch.setattr(cp, "git", slow_hash)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        warmup = pool.submit(cp.snapshot, work, "warm-up")
+        assert hashing.wait(5)
+        try:
+            read = pool.submit(lambda: (
+                cp.get_ref(work, "run", "after"),
+                [f["path"] for f in cp.changes(work, before, after)],
+                cp.patch(work, before, after, "a.txt")[0],
+            ))
+            ref, paths, diff = read.result(timeout=2)
+        finally:
+            release.set()
+        warmup.result(timeout=5)
+    assert (ref, paths) == (after, ["a.txt"])
+    assert "+after" in diff
+
+
 def test_snapshot_includes_gitignored_files_without_applying_filters(setup):
     cp, work = setup
     subprocess.run(["git", "init", "-q", str(work / "nested")], check=True)

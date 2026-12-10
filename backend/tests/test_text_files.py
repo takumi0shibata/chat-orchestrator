@@ -97,6 +97,23 @@ def test_save_validates_new_content_and_blocks_active_workspace(app_client):
     assert http.put(endpoint, json={"content": "changed", "revision": revision}).status_code == 200
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write read-only files")
+def test_save_refuses_read_only_file(app_client):
+    http, work, _ = app_client
+    target = work / "fix-list.txt"
+    target.write_text("original\n")
+    target.chmod(0o444)
+    cid = http.post("/api/conversations", json={"workspace_id": "work"}).json()["id"]
+    endpoint = f"/api/conversations/{cid}/file?path=fix-list.txt"
+    revision = http.get(endpoint).json()["revision"]
+    refused = http.put(endpoint, json={"content": "original\n- squeaky front door\n", "revision": revision})
+    assert refused.status_code == 400
+    assert refused.json()["detail"] == "fix-list.txt is read-only. Remove the read-only setting to edit it."
+    assert target.read_text() == "original\n"
+    assert target.stat().st_mode & 0o777 == 0o444
+    assert not list(work.glob(".editor-*.tmp"))
+
+
 def test_save_failure_preserves_original_and_removes_temp(tmp_path, monkeypatch):
     target = tmp_path / "note.txt"
     target.write_text("original")
