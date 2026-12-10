@@ -1,5 +1,5 @@
 # Official model pages list a 1,050,000-token window with at most 922,000 input
-# tokens for every model below (checked 2026-10-09).
+# tokens for every model below (checked 2026-12-10).
 MAX_INPUT_TOKENS = 922_000
 
 MODELS = {
@@ -38,6 +38,21 @@ MODELS = {
         "efforts": ["low", "medium", "high", "xhigh", "max"],
         "max_input_tokens": MAX_INPUT_TOKENS,
     },
+    "gpt-6.2-astra": {
+        "label": "GPT-6.2 Astra",
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "max_input_tokens": MAX_INPUT_TOKENS,
+    },
+    "gpt-6.2-sol": {
+        "label": "GPT-6.2 Sol",
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "max_input_tokens": MAX_INPUT_TOKENS,
+    },
+    "gpt-6.1-terra": {
+        "label": "GPT-6.1 Terra",
+        "efforts": ["none", "low", "medium", "high", "xhigh", "max"],
+        "max_input_tokens": MAX_INPUT_TOKENS,
+    },
 }
 
 # Standard API text-token prices in USD per 1M tokens. These values are kept in
@@ -50,6 +65,9 @@ MODEL_PRICING = {
     "gpt-5.6-terra": {"input": 2.0, "cached_input": 0.2, "cache_write": 2.5, "output": 12.0},
     "gpt-5.6-luna": {"input": 0.2, "cached_input": 0.02, "cache_write": 0.25, "output": 1.2},
     "gpt-6-astra": {"input": 10.0, "cached_input": 1.0, "cache_write": 12.5, "output": 50.0},
+    "gpt-6.2-astra": {"input": 8.0, "cached_input": 0.4, "cache_write": 10.0, "output": 40.0},
+    "gpt-6.2-sol": {"input": 2.0, "cached_input": 0.1, "cache_write": 2.5, "output": 10.0},
+    "gpt-6.1-terra": {"input": 1.0, "cached_input": 0.05, "cache_write": 1.25, "output": 5.0},
 }
 
 
