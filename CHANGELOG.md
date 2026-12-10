@@ -11,6 +11,10 @@
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-10
+
+This release contains backward-compatible fixes only. No manual data migration is required.
+
 ### Fixed
 
 - Print the whole conversation across as many pages as needed, without the sidebar, Files panel, message box, or copy buttons.
@@ -33,16 +37,12 @@
 - Keep words and prices whole in answer tables, scrolling a wide table sideways instead of breaking cells mid-word.
 - Put the cursor in the message box after New chat creates a chat, so text typed right away is not lost.
 - Declare the page language as English, so screen readers, translation prompts, and spell-check match the English UI.
-
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 - Reopen a project's untouched new chat when New chat is clicked after viewing another chat, instead of adding another empty "New chat" entry.
-
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
 - Explain on the start screen that the Files panel lists the project's files once a chat is open, instead of showing the project folder as empty.
-
 - Wait for initial configuration, conversation, and settings restoration before enabling New chat, preventing late restoration from replacing a newly selected chat and hiding its draft.
 - Choose a project when its name is opened in the sidebar on the start screen, so New chat starts there instead of in the previously used project.
-
 - Prevent deleting chats with unconfirmed sandbox cleanup, preserving restart recovery and workspace protection.
 - Show "Loading your chats…" while the app starts instead of an empty "New chat" with an enabled message box, so text typed during startup no longer lands in the restored chat.
 - Serialize storage cleanup with run creation, uploads, and chat deletion, retaining the guard until background cleanup finishes even if its request is cancelled. Recheck ownership before pruning attachments and checkpoint refs so newly created data is preserved.
