@@ -2174,9 +2174,10 @@ it.each(["failed", "stopped"])("names the %s run outcome", (status) => {
 });
 
 
-it("labels a run interrupted by a backend restart", () => {
-  render(<RunView run={{ ...run, status: "stopped" }} timeline={[event(1, "status", { status: "stopped", label: "Interrupted by a server restart. Check modified files." })]} onApproval={vi.fn()} />);
+it.each(["failed", "stopped"])("labels a %s run interrupted by a backend restart and shows why", (status) => {
+  render(<RunView run={{ ...run, status }} timeline={[event(1, "status", { status, label: "Interrupted by a server restart. Check modified files." })]} onApproval={vi.fn()} />);
   expect(screen.getByText("Interrupted after 5s")).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent("Interrupted by a server restart. Check modified files.");
 });
 
 

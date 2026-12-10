@@ -830,6 +830,39 @@ def test_server_restart_cleans_interrupted_run(tmp_path, monkeypatch):
     asyncio.run(scenario())
 
 
+def test_server_restart_keeps_interrupted_run_changes_undoable(tmp_path, monkeypatch):
+    async def scenario():
+        manager, store, client, request = setup(tmp_path, [])
+        notes = tmp_path / "work" / "notes.txt"
+        notes.write_text("before\n")
+        run = store.create_run(request.model_dump())
+        await manager.checkpoint(run["id"], manager.config.workspaces[0], "before")
+        notes.write_text("before\nedited\n")
+
+        async def cleanup_fails(*args, **kwargs):
+            raise RuntimeError("Cannot connect to the Docker daemon")
+
+        monkeypatch.setattr("app.agent_runner.docker", cleanup_fails)
+        restarted = RunManager(manager.settings, manager.config, store, client_factory=lambda *_: client)
+        await restarted.recover()
+        # The container may still be writing, so its changes are not final yet.
+        assert (await restarted.changes(run["id"]))["available"] is False
+
+        async def cleanup(*args, **kwargs):
+            pass
+
+        monkeypatch.setattr("app.agent_runner.docker", cleanup)
+        restarted = RunManager(manager.settings, manager.config, store, client_factory=lambda *_: client)
+        await restarted.recover()
+        changes = await restarted.changes(run["id"])
+        assert [f["path"] for f in changes["files"]] == ["notes.txt"]
+        assert changes["undo_available"]
+        await restarted.revert(run["id"])
+        assert notes.read_text() == "before\n"
+
+    asyncio.run(scenario())
+
+
 def test_cleanup_failure_blocks_workspace_then_recovers(tmp_path, monkeypatch):
     class FailingClose(FakeSandbox):
         async def close(self):
