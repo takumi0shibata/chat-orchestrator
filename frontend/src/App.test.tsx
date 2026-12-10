@@ -934,6 +934,21 @@ it("opens and closes Files from the same panel icon even before selecting a chat
   fireEvent.click(toggle);
   expect(container.querySelector("#files-panel")).not.toHaveClass("is-open");
   await waitFor(() => expect(screen.getByText("Explore, analyze, create.")).toBeInTheDocument());
+  expect(await screen.findByText(/Copy runtime\.example\.toml to runtime\.toml/)).toBeInTheDocument();
+});
+
+it("explains that project files appear once a chat is open on the start screen", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => new Response(JSON.stringify(
+    String(input) === "/api/config"
+      ? { providers: [], workspaces: [{ id: "w", label: "Work", path: "/work" }], skills: [], resources: [], mcp_servers: [] }
+      : [],
+  )));
+  render(<App />);
+  await screen.findByText("Explore, analyze, create.");
+  const toggle = screen.getByRole("button", { name: /files panel/ });
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+  expect(await screen.findByText("/work")).toBeInTheDocument();
+  expect(screen.getByText("Start a chat to see this project's files.")).toBeInTheDocument();
 });
 
 it("keeps the terminal mounted when the chat changes", async () => {
@@ -1638,7 +1653,12 @@ it("reconnects from the last event sequence and aborts subscriptions when switch
 it("follows content and viewport resizing but keeps the position when the user scrolls up", async () => {
   let notifyResize: () => void = () => {};
   const OriginalObserver = globalThis.ResizeObserver;
-  globalThis.ResizeObserver = class { constructor(callback: () => void) { notifyResize = callback; } observe() {} disconnect() {} unobserve() {} } as unknown as typeof ResizeObserver;
+  globalThis.ResizeObserver = class {
+    callback: () => void;
+    constructor(callback: () => void) { this.callback = callback; }
+    observe(element: Element) { if (element.classList.contains("chat-scroll")) notifyResize = this.callback; }
+    disconnect() {} unobserve() {}
+  } as unknown as typeof ResizeObserver;
   try {
     mockUxApi();
     const { container } = render(<App />);
@@ -2112,6 +2132,31 @@ describe("new chat defaults, budget and storage settings", () => {
 });
 
 
+it("retries startup until the server answers instead of staying stuck", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    let reachable = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "/api/settings" && !reachable) return new Response("Bad Gateway", { status: 502 });
+      return new Response(JSON.stringify(
+        url === "/api/config" ? { providers: [], workspaces: [{ id: "w", label: "Work", path: "/work" }], skills: [], resources: [], mcp_servers: [] }
+          : url === "/api/settings" ? { title_provider: "openai", title_model: "gpt-5.6-sol", theme_color: "#25262A" }
+          : [],
+      ));
+    });
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the Orchestrator server. Retrying…");
+    expect(screen.queryByText(/runtime\.example\.toml/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New chat" })).toBeDisabled();
+    reachable = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Expand Work" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
+
 it("does not delete a chat when confirmation is cancelled", async () => {
   vi.spyOn(window, "confirm").mockReturnValue(false);
   const fetchMock = mockUxApi();
@@ -2179,6 +2224,20 @@ it("reuses an untouched new chat instead of creating another empty record", asyn
   expect(fetchMock.mock.calls.filter(([url, options]) => url === "/api/conversations" && options?.method === "POST")).toHaveLength(0);
 });
 
+it("focuses the message box after creating a new chat", async () => {
+  const fresh = { id: "n", workspace_id: "w", title: "New chat", updated_at: run.updated_at };
+  let created = false;
+  mockUxApi((url, options) => url === "/api/conversations" && options?.method === "POST" ? (created = true, new Response(JSON.stringify(fresh)))
+    : url === "/api/conversations" && created ? new Response(JSON.stringify([fresh, uxConversation]))
+    : url === "/api/conversations/n" ? new Response(JSON.stringify({ ...fresh, runs: [] })) : undefined);
+  render(<App />);
+  await screen.findByRole("heading", { name: "UX chat" });
+  await waitFor(() => expect(screen.getByRole("button", { name: "New chat" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+  await screen.findByRole("heading", { name: "New chat" });
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus());
+});
+
 
 it("rejects oversized attachments before uploading", async () => {
   const fetchMock = mockUxApi((url) => url === "/api/config" ? new Response(JSON.stringify({
@@ -2237,4 +2296,20 @@ it.each(["config", "conversations", "settings"])("waits for initial %s restorati
   await waitFor(() => expect(localStorage.getItem("workspace-conversation")).toBe("fresh"));
   expect(message).toHaveValue("Keep this new-chat draft");
   expect(fetch.mock.calls.filter(([url, init]) => url === "/api/conversations" && init?.method === "POST")).toHaveLength(1);
+});
+
+it("shows a loading state instead of an empty chat until the restored chat is known", async () => {
+  let release!: () => void;
+  const settingsPending = new Promise<void>((resolve) => { release = resolve; });
+  mockUxApi((url) => url === "/api/settings"
+    ? settingsPending.then(() => new Response(JSON.stringify({ title_provider: "openai", title_model: "gpt-5.6-sol", theme_color: "#25262A" })))
+    : undefined);
+  render(<App />);
+  expect(screen.getByText("Loading your chats…")).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "New chat" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
+  await act(async () => { release(); });
+  expect(await screen.findByRole("heading", { name: "UX chat" })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Message" }).style.height).toBe("82px");
+  expect(screen.queryByText("Loading your chats…")).not.toBeInTheDocument();
 });

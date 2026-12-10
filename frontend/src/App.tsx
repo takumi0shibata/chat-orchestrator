@@ -1846,7 +1846,7 @@ export function App() {
     if (element.parentElement) observer?.observe(element.parentElement);
     window.addEventListener("resize", resize);
     return () => { observer?.disconnect(); window.removeEventListener("resize", resize); };
-  }, [input, cid]);
+  }, [input, cid, configReady]);
 
   async function togglePin(conversation: Conversation) {
     conversationRefresh.current?.abort();
@@ -1878,9 +1878,11 @@ export function App() {
   }
   useEffect(() => {
     let alive = true;
-    Promise.all([api<Config>("/config"), api<Conversation[]>("/conversations"), api<AppSettings>("/settings")])
+    let retry: ReturnType<typeof setTimeout>;
+    const load = () => Promise.all([api<Config>("/config"), api<Conversation[]>("/conversations"), api<AppSettings>("/settings")])
       .then(([c, cs, savedSettings]) => {
         if (!alive) return;
+        setError("");
         setConfig(c);
         setAppSettings(savedSettings);
         setConversations(cs);
@@ -1901,9 +1903,15 @@ export function App() {
         }
         setCid(restoredConversation?.id || "");
       })
-      .catch((e) => alive && setError(String(e)));
+      .catch(() => {
+        if (!alive) return;
+        setError("Can't reach the Orchestrator server. Retrying…");
+        retry = setTimeout(load, 2000);
+      });
+    void load();
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
   }, []);
 
@@ -2196,6 +2204,7 @@ export function App() {
       await refreshConversations();
       rememberProject(projectId);
       setCid(c.id);
+      pendingSelection.current = 0;
     } catch (e) {
       setError(String(e));
     } finally {
@@ -2733,7 +2742,7 @@ export function App() {
         /></Suspense> : <p className="muted" role="status">This project is no longer registered.</p> : settingsPage !== "chat" ? (
           <SettingsPanel appearance={appearance} onAppearanceChange={changeAppearance} page={settingsPage} config={config} settings={appSettings} costs={costs} refreshKey={finishedRuns} onNavigate={setSettingsPage} onChange={saveAppSettings} onRefresh={refreshConfig} />
         ) : <>
-        {cid && (
+        {cid && configReady && (
           <header className="chat-header">
             <Icon name="folder" size={17} />
             <h1 title={current?.title || "New chat"}>{current?.title || "New chat"}</h1>
@@ -2769,7 +2778,7 @@ export function App() {
                 <br />
                 Ask the agent to inspect, edit, and check your files.
               </p>
-              {!config?.workspaces.length && (
+              {config && !config.workspaces.length && (
                 <p className="setup-note">
                   Copy runtime.example.toml to runtime.toml and set an absolute
                   workspace path.
@@ -2783,6 +2792,7 @@ export function App() {
             </div>
           ) : (
             <div className="chat-column" ref={chatContent}>
+              {!configReady && <p className="muted" role="status">Loading your chats…</p>}
               {runs.map((run) => (
                 <RunView
                   onFilesChanged={() => { if (fileConversation.current === run.conversation_id) setFileRevision((value) => value + 1); }}
@@ -2800,7 +2810,7 @@ export function App() {
             </div>
           )}
         </div>
-        {cid && (
+        {cid && configReady && (
           <form className="composer" onSubmit={submit}>
             {newChat && <h2 className="composer-greeting">What should we work on?</h2>}
             {connection && (
@@ -3143,6 +3153,7 @@ export function App() {
         </p>
         <div className="folder-path"><Icon name="folder-open" size={15} /><span>/workspace</span></div>
         <div className="file-list">
+          {!cid && currentWorkspace && <div className="file-tree-state file-tree-root-state">Start a chat to see this project's files.</div>}
           {loadingFolders.includes("") && !filesByPath[""] && <div className="file-tree-state file-tree-root-state" role="status"><span className="file-tree-spinner" />Loading files…</div>}
           {!loadingFolders.includes("") && fileErrors[""] && <div className="file-tree-state file-tree-error file-tree-root-state" role="alert"><span>Couldn’t load files.</span><button type="button" onClick={() => void loadFileFolder("")}>Retry</button></div>}
           {!loadingFolders.includes("") && !fileErrors[""] && filesByPath[""]?.length === 0 && <div className="file-tree-state file-tree-root-state">No files yet</div>}

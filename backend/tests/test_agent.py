@@ -4,7 +4,9 @@ import json
 import os
 import shlex
 import time
+from datetime import datetime
 from types import SimpleNamespace as NS
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -228,6 +230,7 @@ def test_fixed_sandbox_instructions_survive_rounds_and_compaction(
             assert requirement in instructions
         environment = run_environment(client.calls[1])
         assert environment["host_os"] == host_os
+        assert environment["project_name"] == "Work"
         assert environment["host_workspace_path"] == str(workspace.resolve())
         assert environment["sandbox_workspace_path"] == "/workspace"
         assert shlex.split(environment["host_workspace_cd"]) == ["cd", str(workspace.resolve())]
@@ -239,6 +242,28 @@ def test_fixed_sandbox_instructions_survive_rounds_and_compaction(
         await manager.shutdown()
 
     asyncio.run(scenario())
+
+
+def test_run_environment_gives_local_date_and_time_zone(tmp_path, monkeypatch):
+    monkeypatch.setenv("TZ", "Pacific/Kiritimati")
+    time.tzset()
+
+    async def scenario():
+        manager, _, client, request = setup(tmp_path, [[message()]])
+        run = manager.start(request)
+        await manager.tasks[run["id"]]
+        environment = run_environment(client.calls[0])
+        today = datetime.now(ZoneInfo("Pacific/Kiritimati"))
+        assert environment["current_date"] == today.strftime("%Y-%m-%d (%A)")
+        assert environment["time_zone"].endswith("(UTC+1400)")
+        assert "current_date" not in client.calls[0]["instructions"]
+        await manager.shutdown()
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        monkeypatch.undo()
+        time.tzset()
 
 
 @pytest.mark.parametrize("provider", ["openai", "azure_openai"])
@@ -1787,6 +1812,17 @@ def test_redact_key_fragments(tmp_path, fragment):
     assert manager.redact('A task-related error') == 'A task-related error'
 
 
+@pytest.mark.parametrize('key, masked', [
+    ('AIzaSyFAKEkeyFAKEkeyFAKEkeyFAKEkeyFAqrst', 'AIzaSyFA******************************qrst'),
+    ('xsk-proj-FAKEkeyFAKEkeyFAKEwxyz', 'xsk-proj****************wxyz'),
+])
+def test_redact_masked_configured_key(tmp_path, key, masked):
+    manager, _, _, _ = setup(tmp_path, [], checkpoints=False, openai_api_key=key)
+    assert manager.redact(f"{{'message': 'Incorrect API key provided: {masked}. You can'}}") == (
+        "{'message': 'Incorrect API key provided: [redacted]. You can'}"
+    )
+
+
 def test_authentication_failure_has_actionable_message(tmp_path):
     import httpx
     from openai import AuthenticationError
@@ -1806,6 +1842,26 @@ def test_authentication_failure_has_actionable_message(tmp_path):
         assert 'OPENAI_API_KEY' in errors[0]
         assert 'sk-demo' not in errors[0]
         assert "{'error'" not in errors[0]
+    asyncio.run(scenario())
+
+
+def test_connection_failure_has_actionable_message(tmp_path):
+    import httpx
+    from openai import APIConnectionError
+
+    async def scenario():
+        manager, store, client, request = setup(tmp_path, [], checkpoints=False)
+        async def unreachable(**kwargs):
+            raise APIConnectionError(request=httpx.Request('POST', 'https://example.invalid'))
+        client.create = unreachable
+        run = manager.start(request)
+        await manager.tasks[run['id']]
+        await manager.shutdown()
+        errors = [e['data']['message'] for e in store.events(run['id']) if e['type'] == 'error']
+        assert errors == [
+            'Could not reach the model provider. Check your internet connection and any proxy '
+            'settings (HTTPS_PROXY in .env), then send the message again.'
+        ]
     asyncio.run(scenario())
 
 
