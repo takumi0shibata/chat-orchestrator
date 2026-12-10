@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Keep words and prices whole in answer tables, scrolling a wide table sideways instead of breaking cells mid-word.
 - Put the cursor in the message box after New chat creates a chat, so text typed right away is not lost.
 - Declare the page language as English, so screen readers, translation prompts, and spell-check match the English UI.
 
