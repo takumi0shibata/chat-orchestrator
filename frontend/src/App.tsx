@@ -2095,7 +2095,7 @@ export function App() {
       setFilesByPath((items) => ({ ...items, [path]: entries }));
     } catch (e) {
       if (fileConversation.current !== conversationId || fileRequestIds.current[path] !== requestId) return;
-      setFileErrors((items) => ({ ...items, [path]: String(e) }));
+      setFileErrors((items) => ({ ...items, [path]: e instanceof Error ? e.message : String(e) }));
     } finally {
       if (fileConversation.current === conversationId && fileRequestIds.current[path] === requestId)
         setLoadingFolders((items) => items.filter((item) => item !== path));
@@ -3155,7 +3155,7 @@ export function App() {
         <div className="file-list">
           {!cid && currentWorkspace && <div className="file-tree-state file-tree-root-state">Start a chat to see this project's files.</div>}
           {loadingFolders.includes("") && !filesByPath[""] && <div className="file-tree-state file-tree-root-state" role="status"><span className="file-tree-spinner" />Loading files…</div>}
-          {!loadingFolders.includes("") && fileErrors[""] && <div className="file-tree-state file-tree-error file-tree-root-state" role="alert"><span>Couldn’t load files.</span><button type="button" onClick={() => void loadFileFolder("")}>Retry</button></div>}
+          {!loadingFolders.includes("") && fileErrors[""] && <div className="file-tree-state file-tree-error file-tree-root-state" role="alert"><span>Couldn’t load files. {fileErrors[""]}</span><button type="button" onClick={() => void loadFileFolder("")}>Retry</button></div>}
           {!loadingFolders.includes("") && !fileErrors[""] && filesByPath[""]?.length === 0 && <div className="file-tree-state file-tree-root-state">No files yet</div>}
           {filesByPath[""] && <FileTree entries={filesByPath[""]} childrenByPath={filesByPath} expanded={expandedFolders} loading={loadingFolders} errors={fileErrors} onToggle={toggleFileFolder} onRetry={(path) => void loadFileFolder(path)} onOpen={(path) => setEditingFile({ conversationId: cid, path })} conversationId={cid} />}
         </div>

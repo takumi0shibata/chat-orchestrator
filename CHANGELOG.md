@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Explain when a project's folder has been moved, renamed, or disconnected, in the Files panel and when sending a message, instead of a generic load error or a Docker bind-mount error.
 - Label runs interrupted by a backend restart as interrupted, show the reason, and save their final checkpoint at startup, so the files they changed get a changes card with Undo.
 - Show changes cards, Undo, and diffs without waiting for a running checkpoint of the same project, such as the startup warm-up, to finish hashing files.
 - Show workspace images that the assistant embeds with Markdown image syntax, such as charts it saved, in the answer instead of only their caption.

@@ -117,6 +117,21 @@ def test_chatgpt_title_selection_survives_disconnection_without_api_billing_fall
     assert http.get("/api/settings").json()["title_provider"] == "chatgpt"
 
 
+def test_missing_project_folder_is_reported_before_files_and_runs(app_client):
+    http, work, _ = app_client
+    cid = http.post("/api/conversations", json={"workspace_id": "work"}).json()["id"]
+    work.rename(work.with_name("work-moved"))
+    message = (
+        f"The folder for Work ({work.resolve()}) can't be found. It may have been moved, renamed, "
+        "or be on a disconnected drive. Put it back, or update its path in runtime.toml and restart the backend."
+    )
+    files = http.get(f"/api/conversations/{cid}/files")
+    assert files.status_code == 400 and files.json()["detail"] == message
+    run = http.post("/api/runs", json={"conversation_id": cid, "input": "hello"})
+    assert run.status_code == 400 and run.json()["detail"] == message
+    assert http.get(f"/api/conversations/{cid}").json()["runs"] == []
+
+
 def test_run_events_replay_delete_preserves_original(app_client):
     http, work, _ = app_client
     original = work / "original.txt"

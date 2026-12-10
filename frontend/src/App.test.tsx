@@ -1019,6 +1019,29 @@ it("toggles the host terminal with Cmd+J without unmounting it", async () => {
   expect(container.querySelector(".app-shell")).not.toHaveClass("has-terminal");
 });
 
+it("explains why the project's files could not be loaded", async () => {
+  localStorage.setItem("workspace-conversation", "c");
+  const conversation = { id: "c", workspace_id: "w", title: "Trip", updated_at: run.updated_at };
+  const config = {
+    providers: [],
+    workspaces: [{ id: "w", label: "Paris trip", path: "/trips/paris" }],
+    skills: [], resources: [], mcp_servers: [],
+  };
+  const detail = "The folder for Paris trip (/trips/paris) can't be found.";
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url === "/api/config") return new Response(JSON.stringify(config));
+    if (url === "/api/settings") return new Response(JSON.stringify({ title_provider: "openai", title_model: "gpt-5.6-luna", theme_color: "#25262A" }));
+    if (url === "/api/conversations") return new Response(JSON.stringify([conversation]));
+    if (url === "/api/conversations/c") return new Response(JSON.stringify({ ...conversation, runs: [] }));
+    if (url.startsWith("/api/conversations/c/files")) return new Response(JSON.stringify({ detail }), { status: 400 });
+    return new Response(JSON.stringify({}));
+  });
+
+  render(<App />);
+  expect(await screen.findByText(`Couldn’t load files. ${detail}`)).toBeInTheDocument();
+});
+
 it("renders a lazy file tree with typed icons, caching, refresh, empty and retry states", async () => {
   localStorage.setItem("workspace-conversation", "c");
   const conversation = { id: "c", workspace_id: "w", title: "File tree", updated_at: run.updated_at };
