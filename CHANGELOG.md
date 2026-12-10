@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Stop counting empty attachment folders of deleted chats in Settings → Storage, so Delete unused attachments no longer offers to delete 0 B.
 - Keep double extensions such as `.tar.gz` when shortening long attachment names, so downloads keep their archive type.
 - Keep words and prices whole in answer tables, scrolling a wide table sideways instead of breaking cells mid-word.
 - Put the cursor in the message box after New chat creates a chat, so text typed right away is not lost.
