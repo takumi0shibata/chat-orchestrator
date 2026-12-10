@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Report the disk space that checkpoints and attachments actually occupy in Settings → Storage. Checkpoints of projects with many small files were shown far smaller than their size on disk.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.

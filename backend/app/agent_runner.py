@@ -79,7 +79,7 @@ def jsonable(value):
 
 
 def directory_size(path):
-    """Bytes of regular files under path, without following symlinks."""
+    """Disk space allocated to regular files under path, without following symlinks."""
     total = 0
     for folder, dirs, files in os.walk(path, followlinks=False):
         for name in files:
@@ -88,7 +88,7 @@ def directory_size(path):
             except FileNotFoundError:
                 continue
             if stat.S_ISREG(info.st_mode):
-                total += info.st_size
+                total += info.st_blocks * 512
     return total
 
 
