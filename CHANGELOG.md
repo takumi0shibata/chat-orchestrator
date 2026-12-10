@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Show an actionable message when the model provider cannot be reached (offline, wrong proxy, firewall or VPN) instead of the bare "Connection error.".
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
