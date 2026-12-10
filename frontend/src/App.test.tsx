@@ -936,6 +936,20 @@ it("opens and closes Files from the same panel icon even before selecting a chat
   await waitFor(() => expect(screen.getByText("Explore, analyze, create.")).toBeInTheDocument());
 });
 
+it("explains that project files appear once a chat is open on the start screen", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => new Response(JSON.stringify(
+    String(input) === "/api/config"
+      ? { providers: [], workspaces: [{ id: "w", label: "Work", path: "/work" }], skills: [], resources: [], mcp_servers: [] }
+      : [],
+  )));
+  render(<App />);
+  await screen.findByText("Explore, analyze, create.");
+  const toggle = screen.getByRole("button", { name: /files panel/ });
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+  expect(await screen.findByText("/work")).toBeInTheDocument();
+  expect(screen.getByText("Start a chat to see this project's files.")).toBeInTheDocument();
+});
+
 it("keeps the terminal mounted when the chat changes", async () => {
   const conversation = { id: "new", workspace_id: "w", title: "New chat", updated_at: run.updated_at };
   let created = false;
