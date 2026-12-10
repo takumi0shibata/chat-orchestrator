@@ -926,6 +926,7 @@ h2 {
   border: 1px solid var(--border, #e2e2e4);
   padding: 8px 12px;
   text-align: left;
+  overflow-wrap: normal;
 }
 .markdown th {
   background: var(--surface-1, #f6f6f7);
@@ -2089,7 +2090,7 @@ button.model-panel-icon:disabled { opacity: .3; }
 }
 
 @media (max-width: 700px) {
-  .sidebar { display: flex; padding: 12px; max-height: 220px; }
+  .sidebar { display: flex; padding: 12px; }
   .sidebar .brand { margin: 0 0 8px; }
   .sidebar-commands { grid-template-columns: 1fr 1fr; margin: 0 0 6px; }
   .sidebar nav { display: block; max-height: 105px; margin: 0; }

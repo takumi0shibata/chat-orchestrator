@@ -379,15 +379,13 @@ def create_app(settings=None, manager_factory=RunManager):
             ]
 
     def workspace(cid):
-        c = app.state.store.conversation(cid)
-        return app.state.manager.select(
-            app.state.config.workspaces, [c["workspace_id"]]
-        )[0]
+        return app.state.manager.workspace(app.state.store.conversation(cid))
 
     @app.get("/api/conversations/{cid}/files")
     async def files(cid: str, path: str = ""):
+        root = workspace(cid).path
         try:
-            return await asyncio.to_thread(list_files, workspace(cid).path, path)
+            return await asyncio.to_thread(list_files, root, path)
         except (OSError, ValueError):
             raise HTTPException(400, "Invalid or unavailable directory") from None
 
