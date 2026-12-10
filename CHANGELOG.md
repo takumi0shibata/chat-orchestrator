@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Refuse to save read-only project files from the text editor and explain how to edit them, instead of silently replacing the file.
 - Stop counting empty attachment folders of deleted chats in Settings → Storage, so Delete unused attachments no longer offers to delete 0 B.
 - Keep double extensions such as `.tar.gz` when shortening long attachment names, so downloads keep their archive type.
 - Keep words and prices whole in answer tables, scrolling a wide table sideways instead of breaking cells mid-word.
