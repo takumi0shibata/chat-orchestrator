@@ -52,6 +52,7 @@ This release contains backward-compatible fixes only. No manual data migration i
 
 ### Added
 
+- Added GPT-6.2 Astra, GPT-6.2 Sol, and GPT-6.1 Terra for OpenAI, ChatGPT sign-in, and Azure OpenAI deployments, with API cost tracking.
 - Added the MIT License for Orchestrator and matching application license metadata, preserving third-party licenses and attribution.
 
 ## [0.3.2] - 2026-10-24
