@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Show changes cards, Undo, and diffs without waiting for a running checkpoint of the same project, such as the startup warm-up, to finish hashing files.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
