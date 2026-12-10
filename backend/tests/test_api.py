@@ -306,6 +306,19 @@ def test_long_multibyte_attachment_names_fit_filesystem_limit(app_client, filena
     assert download.status_code == 200 and download.content == b"data"
 
 
+@pytest.mark.parametrize("suffix", [".tar.gz", ".backup.zip", ".min.js", ".pdf"])
+def test_long_attachment_names_keep_double_extension(app_client, suffix):
+    http, _, _ = app_client
+    cid = http.app.state.store.create_conversation("work")["id"]
+    response = http.post(
+        "/api/attachments", data={"conversation_id": cid},
+        files=[("files", ("notes. draft" + "p" * 280 + suffix, b"data", "application/octet-stream"))],
+    )
+    assert response.status_code == 200
+    name = response.json()[0]["name"]
+    assert len(name) == 200 and name.endswith("p" + suffix)
+
+
 def test_search_and_pin_api(app_client):
     http, _, _ = app_client
     c = http.post("/api/conversations", json={"workspace_id": "work"}).json()
@@ -498,6 +511,18 @@ def test_storage_usage_and_cleanup(app_client, tmp_path):
     assert freed["usage"]["attachments"]["orphaned_conversations"] == 0
     # The live conversation's attachment is kept.
     assert freed["usage"]["attachments"]["bytes"] == 100
+
+
+def test_storage_ignores_empty_attachment_folders_of_deleted_chats(app_client):
+    http, _, _ = app_client
+    cid = http.post("/api/conversations", json={"workspace_id": "work"}).json()["id"]
+    # Every sandbox mounts the chat's attachment folder, even with no uploads.
+    (http.app.state.store.root / "attachments" / cid).mkdir(parents=True)
+    assert http.delete(f"/api/conversations/{cid}").status_code == 200
+
+    attachments = http.get("/api/storage").json()["attachments"]
+    assert attachments["orphaned_conversations"] == 0
+    assert attachments["orphaned_bytes"] == 0
 
 
 def test_file_listing_has_no_gitignore_decoration(app_client):

@@ -95,7 +95,10 @@ async def save_upload(store, cid, upload: UploadFile, limit):
     name = "".join(c for c in name if c.isprintable()) or "attachment"
     encoded = name.encode()
     if len(encoded) > 200:
-        suffix = Path(name).suffix.encode()
+        suffix = "".join(Path(name).suffixes[-2:])
+        if len(suffix) > 16:
+            suffix = Path(name).suffix
+        suffix = suffix.encode()
         name = (encoded[:200 - len(suffix)] + suffix if len(suffix) < 200 else encoded[:200]).decode(errors="ignore")
     path = store.root / "attachments" / cid / aid / name
     path.parent.mkdir(parents=True, exist_ok=True)
