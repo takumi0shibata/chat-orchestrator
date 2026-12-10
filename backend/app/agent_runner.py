@@ -10,7 +10,7 @@ import stat
 from datetime import datetime, timedelta, timezone
 from time import monotonic
 
-from openai import AuthenticationError
+from openai import APIConnectionError, AuthenticationError
 
 from app.attachments import direct_input, file_snapshot
 from app.checkpoints import CheckpointCancelled, Checkpoints, IncompleteCheckpoint
@@ -301,9 +301,10 @@ class RunManager:
         root = self.settings.data_dir
         conversations = self.store.conversation_ids()
         attachments = root / "attachments"
-        orphans = [
-            d for d in (attachments.iterdir() if attachments.exists() else [])
+        orphan_sizes = [
+            size for d in (attachments.iterdir() if attachments.exists() else [])
             if d.is_dir() and not d.is_symlink() and d.name not in conversations
+            and (size := directory_size(d))
         ]
         runs = self.store.run_dates()
         checkpoint_runs = set()
@@ -319,8 +320,8 @@ class RunManager:
             ),
             attachments=dict(
                 bytes=directory_size(attachments),
-                orphaned_bytes=sum(directory_size(d) for d in orphans),
-                orphaned_conversations=len(orphans),
+                orphaned_bytes=sum(orphan_sizes),
+                orphaned_conversations=len(orphan_sizes),
             ),
             database=dict(bytes=sum(
                 (root / name).stat().st_size
@@ -817,6 +818,11 @@ class RunManager:
         ]:
             if secret:
                 text = text.replace(secret, "[redacted]")
+                text = re.sub(
+                    re.escape(secret[:4]) + r"[\w-]*(?:\*+|…|\.{2,})[\w-]*" + re.escape(secret[-4:]),
+                    "[redacted]",
+                    text,
+                )
         # Provider errors may mask the middle of a key, defeating exact matching.
         return re.sub(r"\bsk-(?:[A-Za-z0-9_*…-]|\.{2,})+", "[redacted]", text)
 
@@ -929,6 +935,11 @@ class RunManager:
                     "OpenAI rejected the API key. Check OPENAI_API_KEY in .env and restart the backend, then retry."
                     if request.provider == "openai" else
                     "The provider rejected the credentials. Check this connection's API key and endpoint, then retry."
+                )
+            elif isinstance(error, APIConnectionError):
+                message = (
+                    "Could not reach the model provider. Check your internet connection and any proxy "
+                    "settings (HTTPS_PROXY in .env), then send the message again."
                 )
             else:
                 message = self.redact(str(error))[:4000]
