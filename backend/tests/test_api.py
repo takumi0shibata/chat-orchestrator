@@ -286,6 +286,19 @@ def test_long_attachment_names_keep_direct_input_extension(app_client, suffix, c
     assert download.status_code == 200 and download.content == content
 
 
+@pytest.mark.parametrize("suffix", [".tar.gz", ".backup.zip", ".min.js", ".pdf"])
+def test_long_attachment_names_keep_double_extension(app_client, suffix):
+    http, _, _ = app_client
+    cid = http.app.state.store.create_conversation("work")["id"]
+    response = http.post(
+        "/api/attachments", data={"conversation_id": cid},
+        files=[("files", ("notes. draft" + "p" * 280 + suffix, b"data", "application/octet-stream"))],
+    )
+    assert response.status_code == 200
+    name = response.json()[0]["name"]
+    assert len(name) == 200 and name.endswith("p" + suffix)
+
+
 def test_search_and_pin_api(app_client):
     http, _, _ = app_client
     c = http.post("/api/conversations", json={"workspace_id": "work"}).json()

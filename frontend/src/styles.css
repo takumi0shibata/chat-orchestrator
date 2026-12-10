@@ -926,6 +926,7 @@ h2 {
   border: 1px solid var(--border, #e2e2e4);
   padding: 8px 12px;
   text-align: left;
+  overflow-wrap: normal;
 }
 .markdown th {
   background: var(--surface-1, #f6f6f7);
