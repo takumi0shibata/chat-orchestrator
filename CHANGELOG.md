@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Show changes cards, Undo, and diffs without waiting for a running checkpoint of the same project, such as the startup warm-up, to finish hashing files.
 - Show workspace images that the assistant embeds with Markdown image syntax, such as charts it saved, in the answer instead of only their caption.
 - Render workspace file links whose name contains a literal "%" as download links, and show links to folders or unsupported targets as their plain label instead of raw Markdown with the sandbox path.
 - Shorten long attachment names by their UTF-8 byte length, so files with long Japanese or emoji names attach instead of failing with a server error.

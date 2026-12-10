@@ -219,12 +219,16 @@ class Checkpoints:
     def repo(self, workspace: Path, *, progress=None):
         key = hashlib.sha256(str(workspace.resolve()).encode()).hexdigest()[:16]
         repo = self.root / f"{key}.git"
+        # Written after git init returns, so readers need no lock once it exists.
+        initialized = repo / "workspace"
+        if initialized.exists():
+            return repo
         # Warm-up and the first run can both arrive before the repo exists.
         with self.transaction(repo, progress):
-            if not (repo / "HEAD").exists():
+            if not initialized.exists():
                 repo.parent.mkdir(parents=True, exist_ok=True)
                 self.git(repo, "init", "--quiet", "--bare", str(repo), bare_init=True)
-                (repo / "workspace").write_text(str(workspace.resolve()))
+                initialized.write_text(str(workspace.resolve()))
         return repo
 
     def git(self, repo, *args, input=None, env=None, bare_init=False):
