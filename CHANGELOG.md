@@ -33,6 +33,7 @@
 - Declare the page language as English, so screen readers, translation prompts, and spell-check match the English UI.
 
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
+- Reopen a project's untouched new chat when New chat is clicked after viewing another chat, instead of adding another empty "New chat" entry.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
 - Explain on the start screen that the Files panel lists the project's files once a chat is open, instead of showing the project folder as empty.

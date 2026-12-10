@@ -2193,6 +2193,13 @@ export function App() {
       messageInput.current?.focus();
       return;
     }
+    const untouched = conversations.find((c) => c.id !== cid && c.workspace_id === projectId && c.title === "New chat" &&
+      !c.active_run && !c.latest_finished_run && !deletingIds.includes(c.id) && !drafts[c.id]?.input.trim() && !drafts[c.id]?.attachments.length);
+    if (untouched) {
+      selectConversation(untouched);
+      messageInput.current?.focus();
+      return;
+    }
     setBusy(true);
     setError("");
     try {

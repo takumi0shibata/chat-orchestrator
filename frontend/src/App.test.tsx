@@ -2247,6 +2247,26 @@ it("reuses an untouched new chat instead of creating another empty record", asyn
   expect(fetchMock.mock.calls.filter(([url, options]) => url === "/api/conversations" && options?.method === "POST")).toHaveLength(0);
 });
 
+it("returns to the project's untouched new chat after viewing another chat", async () => {
+  const empty = { id: "e", workspace_id: "w", title: "New chat", updated_at: run.updated_at };
+  const drafted = { id: "d", workspace_id: "w", title: "New chat", updated_at: run.updated_at };
+  const fetchMock = mockUxApi((url) => url === "/api/conversations" ? new Response(JSON.stringify([uxConversation, drafted, empty]))
+    : url === "/api/conversations/e" ? new Response(JSON.stringify({ ...empty, runs: [] }))
+    : url === "/api/conversations/d" ? new Response(JSON.stringify({ ...drafted, runs: [] }))
+    : undefined);
+  localStorage.setItem("workspace-conversation", "d");
+  render(<App />);
+  const message = await screen.findByRole("textbox", { name: "Message" });
+  await waitFor(() => expect(message).toBeEnabled());
+  fireEvent.change(message, { target: { value: "Keep this draft" } });
+  fireEvent.click(screen.getByRole("button", { name: "UX chat" }));
+  await screen.findByRole("heading", { name: "UX chat" });
+  fireEvent.click(screen.getAllByRole("button", { name: "New chat" })[0]);
+  await waitFor(() => expect(localStorage.getItem("workspace-conversation")).toBe("e"));
+  expect(await screen.findByRole("textbox", { name: "Message" })).toHaveValue("");
+  expect(fetchMock.mock.calls.filter(([url, options]) => url === "/api/conversations" && options?.method === "POST")).toHaveLength(0);
+});
+
 it("focuses the message box after creating a new chat", async () => {
   const fresh = { id: "n", workspace_id: "w", title: "New chat", updated_at: run.updated_at };
   let created = false;
