@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Render workspace file links whose name contains a literal "%" as download links, and show links to folders or unsupported targets as their plain label instead of raw Markdown with the sandbox path.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
