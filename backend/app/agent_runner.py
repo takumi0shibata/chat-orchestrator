@@ -301,9 +301,10 @@ class RunManager:
         root = self.settings.data_dir
         conversations = self.store.conversation_ids()
         attachments = root / "attachments"
-        orphans = [
-            d for d in (attachments.iterdir() if attachments.exists() else [])
+        orphan_sizes = [
+            size for d in (attachments.iterdir() if attachments.exists() else [])
             if d.is_dir() and not d.is_symlink() and d.name not in conversations
+            and (size := directory_size(d))
         ]
         runs = self.store.run_dates()
         checkpoint_runs = set()
@@ -319,8 +320,8 @@ class RunManager:
             ),
             attachments=dict(
                 bytes=directory_size(attachments),
-                orphaned_bytes=sum(directory_size(d) for d in orphans),
-                orphaned_conversations=len(orphans),
+                orphaned_bytes=sum(orphan_sizes),
+                orphaned_conversations=len(orphan_sizes),
             ),
             database=dict(bytes=sum(
                 (root / name).stat().st_size
