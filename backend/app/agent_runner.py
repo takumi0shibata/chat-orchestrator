@@ -763,6 +763,10 @@ class RunManager:
                     if run["status"] in {"failed", "stopped"}:
                         self.store.preserve_interrupted_context(run["id"])
                     continue
+                workspace = next(
+                    (w for w in self.config.workspaces if w.id == c["workspace_id"]),
+                    None,
+                )
                 try:
                     await docker("rm", "-f", "chat-agent-" + run["id"], timeout=10)
                     self.store.event(run["id"], "sandbox_cleanup_completed", {})
@@ -770,20 +774,19 @@ class RunManager:
                     if "No such container" in str(error):
                         self.store.event(run["id"], "sandbox_cleanup_completed", {})
                     else:
-                        workspace = next(
-                            (
-                                w
-                                for w in self.config.workspaces
-                                if w.id == c["workspace_id"]
-                            ),
-                            None,
-                        )
                         if workspace:
                             self.poisoned_workspaces.add(str(workspace.path))
                         self.store.event(run["id"], "sandbox_cleanup_failed", {})
                         log.warning(
                             "Unable to clean up interrupted sandbox %s", run["id"]
                         )
+                if (
+                    workspace and not self.store.needs_cleanup(run["id"])
+                    and self.settings.checkpoints and self.checkpoints.available
+                ):
+                    before, after, _ = await asyncio.to_thread(self.run_refs, run["id"], workspace)
+                    if before and not after:
+                        await self.checkpoint(run["id"], workspace, "after")
                 if run["status"] not in TERMINAL:
                     self.store.status(
                         run["id"],

@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Label runs interrupted by a backend restart as interrupted, show the reason, and save their final checkpoint at startup, so the files they changed get a changes card with Undo.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.

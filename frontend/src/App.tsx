@@ -1404,6 +1404,7 @@ export function RunView({
   const activity = activityEntries(timeline, blocks, run.status, reasoningBlocks(timeline));
   const answerBlocks = blocks.filter((block) => block.final || (run.status === "completed" && !block.progress));
   const userMessage = run.request.input || "Work with attached files";
+  const interruption = timeline.find((event) => event.type === "status" && text(event.data.label).startsWith("Interrupted by"));
   const assistantMessage = answerBlocks.map((block) => block.content).join("\n\n");
   const approvals = timeline.filter(
     (e) =>
@@ -1452,7 +1453,7 @@ export function RunView({
             setActivityOpen((open) => !open);
           }}>
             <span className="activity-label" role={terminal(run.status) ? undefined : "status"}>
-              {run.status === "failed" ? "Failed after" : run.status === "stopped" ? (timeline.some((event) => event.type === "status" && text(event.data.label).startsWith("Interrupted by")) ? "Interrupted after" : "Stopped after") : run.status === "completed" ? "Worked for" : "Working for"} {elapsedLabel(seconds)}
+              {interruption ? "Interrupted after" : run.status === "failed" ? "Failed after" : run.status === "stopped" ? "Stopped after" : run.status === "completed" ? "Worked for" : "Working for"} {elapsedLabel(seconds)}
             </span>
             <span className="activity-chevron" aria-hidden="true"><Icon name="chevron-right" size={15} /></span>
           </summary>
@@ -1506,6 +1507,7 @@ export function RunView({
             {approvalError}
           </p>
         )}
+        {interruption && <p role="alert" className="error">{text(interruption.data.label)}</p>}
         {timeline
           .filter((e) => e.type === "error")
           .map((e) => (
