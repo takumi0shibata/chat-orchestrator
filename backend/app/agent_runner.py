@@ -10,7 +10,7 @@ import stat
 from datetime import datetime, timedelta, timezone
 from time import monotonic
 
-from openai import AuthenticationError
+from openai import APIConnectionError, AuthenticationError
 
 from app.attachments import direct_input, file_snapshot
 from app.checkpoints import CheckpointCancelled, Checkpoints, IncompleteCheckpoint
@@ -818,6 +818,11 @@ class RunManager:
         ]:
             if secret:
                 text = text.replace(secret, "[redacted]")
+                text = re.sub(
+                    re.escape(secret[:4]) + r"[\w-]*(?:\*+|…|\.{2,})[\w-]*" + re.escape(secret[-4:]),
+                    "[redacted]",
+                    text,
+                )
         # Provider errors may mask the middle of a key, defeating exact matching.
         return re.sub(r"\bsk-(?:[A-Za-z0-9_*…-]|\.{2,})+", "[redacted]", text)
 
@@ -931,6 +936,11 @@ class RunManager:
                     if request.provider == "openai" else
                     "The provider rejected the credentials. Check this connection's API key and endpoint, then retry."
                 )
+            elif isinstance(error, APIConnectionError):
+                message = (
+                    "Could not reach the model provider. Check your internet connection and any proxy "
+                    "settings (HTTPS_PROXY in .env), then send the message again."
+                )
             else:
                 message = self.redact(str(error))[:4000]
             self.store.event(rid, "error", dict(message=message))
@@ -1030,8 +1040,12 @@ class RunManager:
             )
         mcp_servers = self.select(self.config.mcp_servers, request.mcp_ids)
         host_system = platform.system()
+        local_now = datetime.now().astimezone()
         run_environment = dict(
+            current_date=local_now.strftime("%Y-%m-%d (%A)"),
+            time_zone=local_now.strftime("%Z (UTC%z)"),
             host_os="macOS" if host_system == "Darwin" else host_system,
+            project_name=workspace.label,
             host_workspace_path=str(workspace.path),
             sandbox_workspace_path="/workspace",
             host_workspace_cd="cd " + shlex.quote(str(workspace.path)),

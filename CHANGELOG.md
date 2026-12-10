@@ -13,6 +13,12 @@
 
 ### Fixed
 
+- Shorten long attachment names by their UTF-8 byte length, so files with long Japanese or emoji names attach instead of failing with a server error.
+- Tell the model the project's sidebar name in each run's environment, so requests such as "save it in my Paperwork folder" save into the open project instead of looking for a missing folder.
+- Tell the model the current local date and time zone in each run's environment, so date questions and dated records such as Guild Journal activity files use the real day.
+- Redact masked fragments of any configured API key, not only `sk-` keys, so a wrong key from another provider no longer leaks its first and last characters into the backend log.
+- Show an actionable message when the model provider cannot be reached (offline, wrong proxy, firewall or VPN) instead of the bare "Connection error.".
+- Refuse to save read-only project files from the text editor and explain how to edit them, instead of silently replacing the file.
 - Stop counting empty attachment folders of deleted chats in Settings → Storage, so Delete unused attachments no longer offers to delete 0 B.
 - Keep double extensions such as `.tar.gz` when shortening long attachment names, so downloads keep their archive type.
 - Keep words and prices whole in answer tables, scrolling a wide table sideways instead of breaking cells mid-word.
