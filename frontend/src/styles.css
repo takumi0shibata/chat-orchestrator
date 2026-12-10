@@ -2680,3 +2680,9 @@ button.model-panel-icon:disabled { opacity: .3; }
 .appearance-setting .settings-description { margin: 6px 0 12px; }
 .appearance-setting select { min-width: 180px; }
 .sidebar .conversation.selected { background: var(--surface-3, #eeeef0); }
+
+@media print {
+  .app-shell { display: block; height: auto; }
+  .sidebar, .files-panel, .panel-toggle, .terminal-grid-cell, .composer, .message-copy, .code-copy-btn { display: none !important; }
+  .chat-scroll { overflow: visible; }
+}
