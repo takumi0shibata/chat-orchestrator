@@ -925,7 +925,7 @@ h2 {
 .markdown td {
   border: 1px solid var(--border, #e2e2e4);
   padding: 8px 12px;
-  text-align: left;
+  text-align: start;
   overflow-wrap: normal;
 }
 .markdown th {

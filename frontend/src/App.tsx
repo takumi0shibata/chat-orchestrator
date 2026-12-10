@@ -1439,7 +1439,7 @@ export function RunView({
       <div className="user-message-wrap">
         <RunAttachments run={run} />
         <div className="user-message">
-          <p>{userMessage}</p>
+          <p dir="auto">{userMessage}</p>
         </div>
         <CopyButton content={userMessage} tooltip="Copy message" />
       </div>
@@ -2915,6 +2915,7 @@ export function App() {
                 onDragLeave={() => setDraggingPath(false)}
                 onDrop={handlePathDrop}
                 aria-label="Message"
+                dir="auto"
                 aria-autocomplete="list"
                 aria-controls={skillMentionOpen ? "skill-mention-list" : undefined}
                 aria-expanded={skillMentionOpen}

@@ -244,6 +244,11 @@ describe("Run timeline", () => {
     expect(await screen.findByRole("button", { name: "Copy failed" })).toHaveAttribute("data-state", "failed");
   });
 
+  it("lets the user message take its direction from its own text", () => {
+    render(<RunView run={{ ...run, request: { ...run.request, input: "شكراً جزيلاً!" } }} timeline={[]} onApproval={vi.fn()} />);
+    expect(screen.getByText("شكراً جزيلاً!")).toHaveAttribute("dir", "auto");
+  });
+
   it("keeps command output, errors and status after completion", () => {
     render(
       <RunView
@@ -2310,6 +2315,12 @@ it("focuses the message box after creating a new chat", async () => {
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus());
 });
 
+
+it("lets the message box take its direction from the typed text", async () => {
+  mockUxApi();
+  render(<App />);
+  expect(await screen.findByRole("textbox", { name: "Message" })).toHaveAttribute("dir", "auto");
+});
 
 it("rejects oversized attachments before uploading", async () => {
   const fetchMock = mockUxApi((url) => url === "/api/config" ? new Response(JSON.stringify({

@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Lay out right-to-left text such as Arabic and Hebrew right-to-left in answers, sent messages, and the message box, choosing the direction per paragraph so English and Japanese text is unchanged.
 - Report the disk space that checkpoints and attachments actually occupy in Settings → Storage. Checkpoints of projects with many small files were shown far smaller than their size on disk.
 - Show Docker's own reason (daemon not running, or socket permission denied) when the sandbox preflight fails on Docker CLI versions before 28.1, instead of "Docker did not report a server version."
 - Explain when a project's folder has been moved, renamed, or disconnected, in the Files panel and when sending a message, instead of a generic load error or a Docker bind-mount error.
