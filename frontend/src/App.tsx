@@ -3142,6 +3142,7 @@ export function App() {
         </p>
         <div className="folder-path"><Icon name="folder-open" size={15} /><span>/workspace</span></div>
         <div className="file-list">
+          {!cid && currentWorkspace && <div className="file-tree-state file-tree-root-state">Start a chat to see this project's files.</div>}
           {loadingFolders.includes("") && !filesByPath[""] && <div className="file-tree-state file-tree-root-state" role="status"><span className="file-tree-spinner" />Loading files…</div>}
           {!loadingFolders.includes("") && fileErrors[""] && <div className="file-tree-state file-tree-error file-tree-root-state" role="alert"><span>Couldn’t load files.</span><button type="button" onClick={() => void loadFileFolder("")}>Retry</button></div>}
           {!loadingFolders.includes("") && !fileErrors[""] && filesByPath[""]?.length === 0 && <div className="file-tree-state file-tree-root-state">No files yet</div>}
