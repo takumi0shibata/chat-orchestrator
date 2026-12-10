@@ -1787,6 +1787,26 @@ def test_authentication_failure_has_actionable_message(tmp_path):
     asyncio.run(scenario())
 
 
+def test_connection_failure_has_actionable_message(tmp_path):
+    import httpx
+    from openai import APIConnectionError
+
+    async def scenario():
+        manager, store, client, request = setup(tmp_path, [], checkpoints=False)
+        async def unreachable(**kwargs):
+            raise APIConnectionError(request=httpx.Request('POST', 'https://example.invalid'))
+        client.create = unreachable
+        run = manager.start(request)
+        await manager.tasks[run['id']]
+        await manager.shutdown()
+        errors = [e['data']['message'] for e in store.events(run['id']) if e['type'] == 'error']
+        assert errors == [
+            'Could not reach the model provider. Check your internet connection and any proxy '
+            'settings (HTTPS_PROXY in .env), then send the message again.'
+        ]
+    asyncio.run(scenario())
+
+
 def test_failed_title_is_retried_using_the_original_task(tmp_path):
     async def scenario():
         manager, store, client, request = setup(tmp_path, [[message()], [message()]], checkpoints=False)
