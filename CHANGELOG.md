@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Redact masked fragments of any configured API key, not only `sk-` keys, so a wrong key from another provider no longer leaks its first and last characters into the backend log.
+
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.

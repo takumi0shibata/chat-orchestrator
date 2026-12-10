@@ -817,6 +817,11 @@ class RunManager:
         ]:
             if secret:
                 text = text.replace(secret, "[redacted]")
+                text = re.sub(
+                    re.escape(secret[:4]) + r"[\w-]*(?:\*+|…|\.{2,})[\w-]*" + re.escape(secret[-4:]),
+                    "[redacted]",
+                    text,
+                )
         # Provider errors may mask the middle of a key, defeating exact matching.
         return re.sub(r"\bsk-(?:[A-Za-z0-9_*…-]|\.{2,})+", "[redacted]", text)
 

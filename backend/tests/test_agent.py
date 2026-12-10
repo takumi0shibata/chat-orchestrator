@@ -1754,6 +1754,17 @@ def test_redact_key_fragments(tmp_path, fragment):
     assert manager.redact('A task-related error') == 'A task-related error'
 
 
+@pytest.mark.parametrize('key, masked', [
+    ('AIzaSyFAKEkeyFAKEkeyFAKEkeyFAKEkeyFAqrst', 'AIzaSyFA******************************qrst'),
+    ('xsk-proj-FAKEkeyFAKEkeyFAKEwxyz', 'xsk-proj****************wxyz'),
+])
+def test_redact_masked_configured_key(tmp_path, key, masked):
+    manager, _, _, _ = setup(tmp_path, [], checkpoints=False, openai_api_key=key)
+    assert manager.redact(f"{{'message': 'Incorrect API key provided: {masked}. You can'}}") == (
+        "{'message': 'Incorrect API key provided: [redacted]. You can'}"
+    )
+
+
 def test_authentication_failure_has_actionable_message(tmp_path):
     import httpx
     from openai import AuthenticationError
