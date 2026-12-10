@@ -96,6 +96,8 @@ def read_text_file(root: Path, path: str):
 def save_text_file(root: Path, path: str, content: str, revision: str):
     with file_parent(root, path) as (parent, name):
         original, info = read_at(parent, name)
+        if not os.access(name, os.W_OK, dir_fd=parent):
+            raise ValueError(f"{name} is read-only. Remove the read-only setting to edit it.")
         if hashlib.sha256(original).hexdigest() != revision:
             raise FileChanged("This file changed since it was opened. Copy your edits before reloading the latest version.")
         # The browser uses LF internally; retain the file's BOM and newline convention.

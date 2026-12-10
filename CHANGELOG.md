@@ -14,16 +14,32 @@
 ### Fixed
 
 - Show workspace images that the assistant embeds with Markdown image syntax, such as charts it saved, in the answer instead of only their caption.
+- Render workspace file links whose name contains a literal "%" as download links, and show links to folders or unsupported targets as their plain label instead of raw Markdown with the sandbox path.
+- Shorten long attachment names by their UTF-8 byte length, so files with long Japanese or emoji names attach instead of failing with a server error.
+- Tell the model the project's sidebar name in each run's environment, so requests such as "save it in my Paperwork folder" save into the open project instead of looking for a missing folder.
+- Tell the model the current local date and time zone in each run's environment, so date questions and dated records such as Guild Journal activity files use the real day.
+- Redact masked fragments of any configured API key, not only `sk-` keys, so a wrong key from another provider no longer leaks its first and last characters into the backend log.
+- Show an actionable message when the model provider cannot be reached (offline, wrong proxy, firewall or VPN) instead of the bare "Connection error.".
+- Refuse to save read-only project files from the text editor and explain how to edit them, instead of silently replacing the file.
+- Stop counting empty attachment folders of deleted chats in Settings → Storage, so Delete unused attachments no longer offers to delete 0 B.
+- Keep double extensions such as `.tar.gz` when shortening long attachment names, so downloads keep their archive type.
+- Keep words and prices whole in answer tables, scrolling a wide table sideways instead of breaking cells mid-word.
+- Put the cursor in the message box after New chat creates a chat, so text typed right away is not lost.
+- Declare the page language as English, so screen readers, translation prompts, and spell-check match the English UI.
 
 - Keep the extension when shortening long attachment names, so supported images and PDFs remain available for direct model input.
 
 - Serialize checkpoint repository initialization so startup warm-up cannot race the first run and leave its Undo checkpoint unavailable.
+- Explain on the start screen that the Files panel lists the project's files once a chat is open, instead of showing the project folder as empty.
 
 - Wait for initial configuration, conversation, and settings restoration before enabling New chat, preventing late restoration from replacing a newly selected chat and hiding its draft.
 
 - Prevent deleting chats with unconfirmed sandbox cleanup, preserving restart recovery and workspace protection.
+- Show "Loading your chats…" while the app starts instead of an empty "New chat" with an enabled message box, so text typed during startup no longer lands in the restored chat.
 - Serialize storage cleanup with run creation, uploads, and chat deletion, retaining the guard until background cleanup finishes even if its request is cancelled. Recheck ownership before pruning attachments and checkpoint refs so newly created data is preserved.
+- Show projects and chats in the sidebar on windows 700px wide or narrower, where the list had been squeezed to a strip that could not be read or tapped.
 - Clean up old checkpoints in Settings → Storage without repacking the whole checkpoint store, which kept git using the CPU for a long time on large stores. Retained checkpoints are no longer recompressed, so the store can stay larger than after a cleanup in earlier releases. Git commands that time out now stop together with the processes they started.
+- Retry loading the app when the server is not reachable yet, showing "Can't reach the Orchestrator server. Retrying…" instead of staying stuck until a manual reload. The runtime.toml setup hint now appears only when the loaded configuration has no projects.
 
 ### Added
 
